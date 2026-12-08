@@ -22,3 +22,6 @@ Only these, and only when you use them:
 
 The hosted web version is served by GitHub Pages, which, like any web host, sees your network
 address when the page loads. See GitHub's privacy statement.
+
+The support link on the **ABOUT** screen opens ko-fi.com in your browser, where Ko-fi's own privacy
+policy applies. The app itself sends nothing to Ko-fi.

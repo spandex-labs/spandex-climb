@@ -8,17 +8,24 @@ export const DISCLAIMER = 'Not affiliated with or endorsed by Zwift, Wahoo, Stra
 
 const link = (label: string, url: string) => el('a', { class: 'button', href: url, target: '_blank', rel: 'noopener noreferrer' }, label);
 
-/** The links to show for the configured addresses; an empty one is left out. */
-export function aboutLinks(repo: string, support: string): HTMLElement[] {
+/** The project links for the configured address; none when it is empty. */
+export function aboutLinks(repo: string): HTMLElement[] {
   const base = repo.replace(/\/+$/, '');
+  return base ? [link('SOURCE ON GITHUB', base), link('REPORT A PROBLEM', `${base}/issues`)] : [];
+}
+
+/** The one place the app mentions support; nothing when no address is set. */
+export function supportSection(support: string): HTMLElement[] {
+  if (!support) return [];
   return [
-    ...(base ? [link('SOURCE ON GITHUB', base), link('REPORT A PROBLEM', `${base}/issues`)] : []),
-    ...(support ? [link('SUPPORT / DONATE', support)] : []),
+    el('h3', {}, 'Support the project'),
+    el('p', {}, 'Free forever. If you enjoy it, you can buy me a coffee.'),
+    el('div', { class: 'row' }, link('BUY ME A COFFEE', support)),
   ];
 }
 
 export function aboutScreen(app: App): HTMLElement {
-  const links = aboutLinks(REPO_URL, SUPPORT_URL);
+  const links = aboutLinks(REPO_URL);
   return frame(
     app,
     'ABOUT',
@@ -29,6 +36,7 @@ export function aboutScreen(app: App): HTMLElement {
     el('h3', {}, 'Licence'),
     el('p', {}, 'MIT. Free to use, change and share; it comes with no warranty.'),
     links.length ? el('div', { class: 'row' }, ...links) : null,
+    ...supportSection(SUPPORT_URL),
     el('p', { class: 'status' }, DISCLAIMER),
   );
 }

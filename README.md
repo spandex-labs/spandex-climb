@@ -5,6 +5,8 @@
 
 **[Ride in the browser](https://spandex-labs.github.io/spandex-climb/)** · [Report a problem](https://github.com/spandex-labs/spandex-climb/issues) · [Discussions](https://github.com/spandex-labs/spandex-climb/discussions)
 
+Free and open source. Support development on Ko-fi: https://ko-fi.com/spandexlabs
+
 A retro 8-bit indoor cycling app for your smart trainer. It runs in the browser or as a desktop app:
 structured workouts, long climbs, chiptune techno and fans painting your name on the road. No
 account, no subscription of its own, and your rides stay on your computer.
