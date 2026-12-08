@@ -24,5 +24,14 @@ In issues, pull requests, discussions and any other space run for this project.
 
 ## Reporting and enforcement
 
-Write to the maintainer at `<CONTACT EMAIL>`. Reports are kept private. The maintainer may edit or
-remove contributions, warn, or ban people temporarily or permanently.
+There is no contact email yet. To report a conduct problem, use one of these:
+
+- **Privately (preferred):** on the repository's **Security** tab, choose
+  [**Report a vulnerability**](https://github.com/spandex-labs/spandex-climb/security/advisories/new), and start the title with "Conduct".
+  Only you and the maintainers can see it.
+- **In Discussions:** [start a post](https://github.com/spandex-labs/spandex-climb/discussions) addressed to the maintainer. **Posts are
+  public**, so do not include names or private details; just ask the maintainer to follow up.
+
+For security problems, see [SECURITY.md](SECURITY.md).
+
+The maintainer may edit or remove contributions, warn, or ban people temporarily or permanently.

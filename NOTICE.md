@@ -1,5 +1,7 @@
 # Notices and credits
 
+Copyright (c) 2026 Spandex Labs.
+
 Spandex Climb is MIT licensed, see [`LICENSE`](LICENSE). All art is drawn in code, all music is
 synthesized, and the climbs are invented.
 

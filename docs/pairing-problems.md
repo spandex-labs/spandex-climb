@@ -18,5 +18,5 @@
 In ERG mode, if your cadence collapses the trainer raises resistance to keep the power up.
 Shift to an easier gear, spin back up, or lower the target with ↓.
 
-Still stuck? Open a bug report and include your browser, operating system, trainer model and any
+Still stuck? [Open a bug report](https://github.com/spandex-labs/spandex-climb/issues/new?template=bug_report.yml) and include your browser, operating system, trainer model and any
 errors from the browser console (F12 or Cmd+Option+J → Console).

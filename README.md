@@ -1,5 +1,10 @@
 # SPANDEX CLIMB
 
+[![Checks](https://github.com/spandex-labs/spandex-climb/actions/workflows/ci.yml/badge.svg)](https://github.com/spandex-labs/spandex-climb/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
+**[Ride in the browser](https://spandex-labs.github.io/spandex-climb/)** · [Report a problem](https://github.com/spandex-labs/spandex-climb/issues) · [Discussions](https://github.com/spandex-labs/spandex-climb/discussions)
+
 A retro 8-bit indoor cycling app for your smart trainer. It runs in the browser or as a desktop app:
 structured workouts, long climbs, chiptune techno and fans painting your name on the road. No
 account, no subscription of its own, and your rides stay on your computer.
@@ -38,7 +43,7 @@ account, no subscription of its own, and your rides stay on your computer.
 
 ## Quick start in the browser
 
-1. Open `https://<YOUR-GITHUB-NAME>.github.io/spandex-climb/` in Chrome or Edge.
+1. Open <https://spandex-labs.github.io/spandex-climb/> in Chrome or Edge.
 2. Press **PAIR MY TRAINER** (pedal a few strokes first), or **TRY WITH MOCK TRAINER**.
 3. Set your FTP, weight and name under **SETTINGS**, then press **RIDE**.
 
@@ -71,7 +76,7 @@ No trainer at hand? Open <http://localhost:5173/?mock>.
 | --- | --- |
 | `npm test` | Unit tests |
 | `npm run build` | Type-check and build into `dist/` |
-| `npm run build:pages` | Build the static web version (path set by `PAGES_BASE` in `src/config.ts`) |
+| `npm run build:pages` | Build the static web version (set `BASE_PATH`, such as `/spandex-climb/`, if it is not served from the root) |
 | `npm run preview` | Serve the built app |
 | `npm run app` | Build and open the desktop app |
 | `npm run dist:mac` / `dist:win` | Make the installers (see [Desktop app](#desktop-app)) |
@@ -328,8 +333,8 @@ The results are in `release/`:
   on Windows from such a build.
 
 The first build downloads Electron and packaging tools (a few hundred MB). To build on real
-Windows and Mac machines instead, put this folder in a GitHub repository and run **Actions →
-Desktop installers**; the installers are attached to the run.
+Windows and Mac machines instead, run [**Actions →
+Desktop installers**](https://github.com/spandex-labs/spandex-climb/actions/workflows/desktop.yml) (in your own fork, if you are not a maintainer); the installers are attached to the run.
 
 Icons come from `build/icon.png`; after changing it run `npm run icons` (on a Mac, which also
 makes the `.icns`).
@@ -468,8 +473,8 @@ this browser (otherwise Strava offers that one), then press **CONNECT STRAVA**. 
 ## Help and feedback
 
 - Trouble connecting: [pairing problems](docs/pairing-problems.md)
-- Bugs and ideas: [Issues](../../issues)
-- Questions and chat: [Discussions](../../discussions)
+- Bugs and ideas: [Issues](https://github.com/spandex-labs/spandex-climb/issues)
+- Questions and chat: [Discussions](https://github.com/spandex-labs/spandex-climb/discussions)
 - Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md)
 - [Privacy](PRIVACY.md) and [security](SECURITY.md)
 
@@ -495,6 +500,6 @@ All art is drawn in code and all music is synthesized.
 
 ## Licence and credits
 
-MIT, see [`LICENSE`](LICENSE). Third-party software and its licences: [`NOTICE.md`](NOTICE.md).
+Copyright (c) 2026 Spandex Labs. MIT, see [`LICENSE`](LICENSE). Third-party software and its licences: [`NOTICE.md`](NOTICE.md).
 
 Not affiliated with or endorsed by Zwift, Wahoo, Strava or TrainingPeaks. All names belong to their owners.

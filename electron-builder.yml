@@ -1,5 +1,6 @@
 appId: local.spandexclimb.app
 productName: Spandex Climb
+copyright: Copyright © 2026 Spandex Labs
 directories:
   output: release
   buildResources: build

@@ -4,7 +4,15 @@
   "license": "MIT",
   "version": "1.0.0",
   "description": "A retro 8-bit indoor cycling app",
-  "author": "Spandex Climb",
+  "author": "Spandex Labs",
+  "homepage": "https://spandex-labs.github.io/spandex-climb/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spandex-labs/spandex-climb.git"
+  },
+  "bugs": {
+    "url": "https://github.com/spandex-labs/spandex-climb/issues"
+  },
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {

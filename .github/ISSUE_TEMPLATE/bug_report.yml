@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Pairing trouble? Check docs/pairing-problems.md first. Never paste keys or tokens here.
+      value: Pairing trouble? Check [pairing problems](https://github.com/spandex-labs/spandex-climb/blob/main/docs/pairing-problems.md) first. Never paste keys or tokens here.
   - type: input
     id: browser
     attributes:
