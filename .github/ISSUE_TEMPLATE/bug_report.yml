@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Pairing trouble? Check docs/pairing-problems.md first. Never paste keys or tokens here.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 141, Edge 141, or "desktop app 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15, Windows 11, ...
+    validations:
+      required: true
+  - type: input
+    id: trainer
+    attributes:
+      label: Trainer model (and heart-rate strap, if it matters)
+      placeholder: or "mock trainer"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, what you expected, what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: F12 (Mac Cmd+Option+J), tab "Console". Copy any red lines.
+      render: text

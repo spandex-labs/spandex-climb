@@ -1,0 +1,27 @@
+node_modules
+
+# Build output and installers: never committed
+dist
+dist-electron
+release
+*.dmg
+*.exe
+*.blockmap
+*.zip
+
+# Secrets and sign-in tokens: only the empty template is committed
+.env
+.env.*
+!.env.example
+strava-tokens*.json
+
+# Mac folder settings
+.DS_Store
+
+# Private notes: the old names, not for publishing
+RENAMES.md
+
+# Ride data and backups exported from the app
+*.fit
+spandex-climb-backup-*.json
+*-ghost.json

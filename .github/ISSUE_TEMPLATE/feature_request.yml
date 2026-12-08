@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea for the app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The problem or wish, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How might it work?
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else

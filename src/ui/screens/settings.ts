@@ -1,0 +1,185 @@
+import type { App } from '../../app';
+import { setFtp, undoFtp } from '../../storage/settings';
+import { dataPanel } from '../dataPanel';
+import { button, el } from '../dom';
+import { stravaPanel } from '../stravaPanel';
+import { HOSTED } from '../../storage/strava';
+import { frame } from './frame';
+
+export function settingsScreen(app: App): HTMLElement {
+  const rider = app.rider;
+  type NumberKey = 'ftp' | 'riderKg' | 'bikeKg' | 'difficulty' | 'restingHr' | 'smoothing' | 'cadenceLow' | 'cadenceHigh';
+  const number = (label: string, key: NumberKey, min: number, max: number) => {
+    const input = el('input', {
+      type: 'number',
+      min: String(min),
+      max: String(max),
+      value: String(rider[key]),
+      onchange: () => {
+        const v = Number(input.value);
+        if (input.value !== '' && Number.isFinite(v)) {
+          const value = Math.min(max, Math.max(min, v));
+          if (key === 'ftp') setFtp(rider, value, 'manual');
+          else rider[key] = value;
+        }
+        input.value = String(rider[key]);
+        app.persist();
+      },
+    });
+    return el('label', { class: 'field' }, label, input);
+  };
+  const auto = el('input', {
+    type: 'checkbox',
+    checked: rider.autoFtp,
+    onchange: () => {
+      rider.autoFtp = auto.checked;
+      app.persist();
+    },
+  });
+  const calibrationValue = el('span', { class: 'status' }, `${rider.calibration} %`);
+  const calibration = el('input', {
+    type: 'range',
+    min: '50',
+    max: '150',
+    step: '5',
+    value: String(rider.calibration),
+    oninput: () => {
+      rider.calibration = Number(calibration.value);
+      calibrationValue.textContent = `${rider.calibration} %`;
+      app.persist();
+    },
+  });
+  const arcade = (label: string, key: keyof typeof app.settings.arcade) => {
+    const input = el('input', {
+      type: 'checkbox',
+      checked: app.settings.arcade[key],
+      onchange: () => {
+        app.settings.arcade[key] = input.checked;
+        app.persist();
+      },
+    });
+    return el('label', { class: 'field' }, label, input);
+  };
+  const sound = app.settings.sound;
+  const own = el('input', { type: 'checkbox', checked: sound.ownMusic, onchange: () => app.setOwnMusic(own.checked) });
+  const muted = el('input', {
+    type: 'checkbox',
+    checked: sound.muted,
+    onchange: () => {
+      if (muted.checked !== sound.muted) app.toggleMute();
+    },
+  });
+  const slider = (label: string, key: 'musicVolume' | 'effectsVolume', done?: () => void) => {
+    const input = el('input', {
+      type: 'range',
+      min: '0',
+      max: '100',
+      step: '5',
+      value: String(sound[key]),
+      oninput: () => {
+        sound[key] = Number(input.value);
+        app.sound.unlock();
+        app.sound.apply();
+        app.persist();
+      },
+      onchange: done,
+    });
+    return el('label', { class: 'field' }, label, input);
+  };
+  const change = rider.ftpChange;
+  const note = change
+    ? el(
+        'div',
+        { class: 'row' },
+        el('span', { class: 'status' }, `FTP ${change.from} → ${change.to} W from ${change.source === 'test' ? 'your FTP test' : `your ${change.source}`} on ${new Date(change.date).toLocaleDateString()}.`),
+        button('UNDO', () => {
+          undoFtp(rider);
+          app.persist();
+          app.go('settings');
+        }, 'small'),
+      )
+    : null;
+  const toggle = (label: string, key: 'scanlines' | 'debug') => {
+    const input = el('input', {
+      type: 'checkbox',
+      checked: app.settings[key],
+      onchange: () => {
+        app.settings[key] = input.checked;
+        app.persist();
+      },
+    });
+    return el('label', { class: 'field' }, label, input);
+  };
+  const riderName = el('input', {
+    type: 'text',
+    value: rider.name,
+    maxLength: 24,
+    onchange: () => {
+      rider.name = riderName.value.trim() || rider.name;
+      riderName.value = rider.name;
+      app.persist();
+    },
+  });
+  return frame(
+    app,
+    'SETTINGS',
+    'title',
+    el('h2', {}, 'Trainer and sensors'),
+    el(
+      'div',
+      { class: 'row' },
+      button('TRAINER', () => app.openTrainer('settings'), 'primary'),
+      el('span', { class: 'status' }, app.trainerReady ? `${app.trainer!.name} connected` : 'No trainer connected'),
+    ),
+    el('h2', {}, `Rider: ${rider.name}`),
+    el(
+      'div',
+      { class: 'form' },
+      el('label', { class: 'field' }, 'Name (fans paint it on the road)', riderName),
+      number('FTP (watts)', 'ftp', 50, 600),
+      number('Rider weight (kg)', 'riderKg', 30, 200),
+      number('Bike weight (kg)', 'bikeKg', 5, 30),
+      number('Slope feel (% of the true gradient)', 'difficulty', 25, 100),
+      el('label', { class: 'field' }, 'Adjust FTP from heart rate', auto),
+      number('Resting heart rate (bpm)', 'restingHr', 35, 100),
+    ),
+    note,
+    el('p', { class: 'status' }, 'Heart-rate adjustment: once your FTP is six weeks old, steady rides of the last three weeks are compared with those from just after it was set. It needs a heart-rate strap, at least three suitable rides in each period, and moves at most 5 % at a time.'),
+    el('p', { class: 'status' }, 'Slope feel only changes how heavy the trainer feels. 100 is the full gradient; speed and times always use it.'),
+    el('div', { class: 'row' }, button('SWITCH RIDER', () => app.go('riders'))),
+    el('h2', {}, 'Ride modes'),
+    el(
+      'div',
+      { class: 'form' },
+      number('ERG: ease into new targets (seconds)', 'smoothing', 3, 10),
+      number('ERG: cadence window from (rpm)', 'cadenceLow', 40, 130),
+      number('ERG: cadence window to (rpm)', 'cadenceHigh', 45, 140),
+      el('label', { class: 'field' }, 'Hard mode resistance', calibration, calibrationValue),
+    ),
+    el('p', { class: 'status' }, 'If Hard mode feels too light at the target cadence, raise the resistance; if too heavy, lower it. It is applied from the next change of target.'),
+    el('h2', {}, 'Music'),
+    el(
+      'div',
+      { class: 'form' },
+      el('label', { class: 'field' }, 'My own music', own),
+      slider('Music volume', 'musicVolume'),
+      slider('Effects volume', 'effectsVolume', () => app.sound.effect('blip')),
+      el('label', { class: 'field' }, 'Mute everything (M)', muted),
+    ),
+    el('p', { class: 'status' }, "My own music silences the game's soundtrack. Countdown beeps and the other effects stay."),
+    el('h2', {}, 'Extras'),
+    el(
+      'div',
+      { class: 'form' },
+      arcade('Day and night', 'dayNight'),
+      arcade('Badges', 'badges'),
+    ),
+    el('h2', {}, `Strava for ${rider.name}`),
+    stravaPanel(app, null),
+    HOSTED ? null : el('div', { class: 'row' }, button('STRAVA KEYS', () => app.go('welcome'))),
+    el('h2', {}, 'Your data'),
+    dataPanel(app),
+    el('h2', {}, 'Screen'),
+    el('div', { class: 'form' }, toggle('Scanlines (L)', 'scanlines'), toggle('Debug / FPS counter (F3 or `)', 'debug')),
+  );
+}

@@ -1,0 +1,13 @@
+{
+  "words": {
+    "politics and nations": ["flag", "flags", "antifa", "france", "french", "dutch", "netherlands", "belgium", "belgian", "italy", "italian", "spain", "spanish", "germany", "german", "britain", "british", "america", "american"],
+    "places, races and landmarks": ["paris", "roubaix", "miami", "huez", "ventoux", "tourmalet", "galibier", "champs", "elysees", "eiffel", "pyrenees", "tour de france", "giro", "vuelta", "flamme rouge", "hors categorie", "merci", "openstreetmap", "odbl", "eu-dem", "copernicus"],
+    "brands and product names": ["zwift", "watopia", "trainerroad", "wahoo", "kickr", "systm", "sufferfest", "trainingpeaks", "peloton", "tacx", "rouvy", "garmin", "tss", "np", "training stress score", "normalized power", "normalised power", "intensity factor", "back to fitness", "time crunched", "ftp builder", "powerup", "ride on", "spotify"],
+    "people": ["pogacar", "merckx", "pantani", "armstrong", "lapize", "desgrange", "tom simpson"]
+  },
+  "allowedText": [
+    "Not affiliated with or endorsed by Zwift, Wahoo, Strava or TrainingPeaks. All names belong to their owners.",
+    "chrome://flags/#enable-experimental-web-platform-features"
+  ],
+  "skippedFiles": ["src/storage/legacyIds.ts"]
+}

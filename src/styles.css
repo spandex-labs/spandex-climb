@@ -1,0 +1,350 @@
+:root {
+  color-scheme: dark;
+  --ink: #140a2e;
+  --panel: #231250;
+  --line: #14d9c4;
+  --hot: #ff3fa4;
+  --sun: #ffe14d;
+  --text: #f4ecff;
+  --dim: #b6a4e0;
+  /* The two boxes at the bottom of the main menu, song and scene: as tall as they need, and no more. */
+  --card: 100px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+body { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
+#stage {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+}
+#game { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#scanlines {
+  position: absolute; inset: 0; pointer-events: none; display: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(10, 0, 30, 0.18) 2px 3px);
+}
+#scanlines.on { display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui > * { pointer-events: auto; }
+
+button, input, textarea, select { font: inherit; color: var(--text); }
+button {
+  background: var(--panel); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--hot);
+  padding: 6px 14px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+}
+button:hover, button:focus-visible { background: #3a1f7a; outline: none; border-color: var(--sun); }
+:focus-visible { outline: 3px solid var(--sun) !important; outline-offset: 3px; }
+button.on:hover, button.on:focus-visible { background: var(--line); }
+button.primary:hover, button.primary:focus-visible { background: var(--hot); }
+button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hot); }
+button.primary { background: var(--hot); border-color: var(--sun); box-shadow: 3px 3px 0 var(--line); font-weight: bold; }
+button.on { background: var(--line); color: var(--ink); font-weight: bold; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.small { padding: 2px 8px; }
+[hidden] { display: none !important; }
+input, textarea, select { background: var(--ink); border: 2px solid #5b3fb0; padding: 4px 6px; }
+input:focus, textarea:focus, select:focus { border-color: var(--sun); outline: none; }
+
+.menu {
+  /*
+   * A focused entry slides right, grows and glows well past its own edges. The
+   * padding is room for that, so nothing is cut off and no scrollbar appears;
+   * the negative offsets keep the entries where they would sit without it.
+   */
+  --room: 44px;
+  position: fixed; left: calc(4vw - var(--room)); bottom: calc(3vh - var(--room));
+  display: flex; flex-direction: column; gap: min(9px, 1.1vh); min-width: calc(190px + var(--room) + 72px);
+  padding: var(--room) 72px var(--room) var(--room);
+  /* Still scrolls in a window too short for all of it, without drawing bars. */
+  max-height: calc(97vh + var(--room)); overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+}
+.menu::-webkit-scrollbar { display: none; }
+/* Ten entries have to fit a short window. */
+.menu button { flex: none; position: relative; padding: min(6px, 0.7vh) 22px; }
+.menu button.rider-switch { padding: 2px 22px; font-size: 11px; }
+@media (max-height: 480px) {
+  .menu { gap: 3px; }
+  .menu button { font-size: 11px; padding-block: 1px; }
+}
+.status { color: var(--dim); margin: 0; }
+.menu .status { background: rgba(20, 10, 46, 0.85); padding: 2px 8px; }
+
+.screen {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(960px, 94vw); max-height: 96vh; overflow: auto;
+  resize: both; min-width: min(360px, 94vw); min-height: 160px; max-width: 99vw; cursor: grab;
+  background: rgba(20, 10, 46, 0.94); border: 2px solid var(--line); box-shadow: 6px 6px 0 var(--hot);
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.screen:active { cursor: grabbing; }
+.screen p, .screen h2, .screen .block, .screen .tiles { cursor: default; }
+.screen > header { display: flex; justify-content: space-between; align-items: center; cursor: grab; user-select: none; }
+.screen > * { flex-shrink: 0; }
+.screen h2 { margin: 0; font-size: 16px; color: var(--sun); text-transform: uppercase; }
+.screen p { margin: 0; }
+.pixel-title, .profile, .chart { image-rendering: pixelated; }
+.profile, .chart { width: 100%; height: auto; background: #1b0f3d; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.own-music { display: flex; flex-direction: column; gap: 8px; }
+.row.hint { border: 2px solid var(--sun); padding: 8px 10px; color: var(--sun); font-size: 14px; }
+.badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.badge { border: 2px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; opacity: 0.45; font-size: 12px; cursor: default; }
+.badge.on { opacity: 1; border-color: var(--sun); }
+.badge.on strong { color: var(--sun); }
+.fitness { display: flex; flex-direction: column; gap: 8px; }
+.legend { display: flex; gap: 14px; }
+.month { min-width: 170px; text-align: center; color: var(--sun); }
+.screen.calendar-screen { container-type: inline-size; }
+.screen > .calendar-layout { flex: 1 1 0; min-height: 320px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 4px; }
+/* The month stretches with the window; its text is sized from the grid itself. */
+.calendar { container-type: size; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px; min-width: 0; min-height: 0; }
+.calendar .weekday { text-align: center; font-size: clamp(10px, 1.6cqw, 15px); color: var(--line); }
+.calendar .tile-day { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-width: 0; min-height: 0; overflow: hidden; padding: 3px; box-shadow: none; text-transform: none; letter-spacing: 0; }
+.calendar .tile-day.other { opacity: 0.4; }
+.calendar .tile-day.today { border-color: var(--sun); }
+.calendar .tile-day.on { background: #3a1f7a; color: var(--text); border-color: var(--hot); font-weight: normal; }
+.calendar .number { align-self: flex-start; font-size: clamp(8px, min(1.6cqw, 3cqh), 17px); }
+.calendar .chip { flex-shrink: 0; font-size: clamp(8px, min(1.45cqw, 2.8cqh), 16px); line-height: 1.2; padding: 1px 3px; background: var(--line); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
+.calendar .chip.done { background: #3ddc97; }
+.calendar .chip.missed { background: #8a6bb8; }
+.calendar .chip.skipped { background: transparent; color: inherit; text-decoration: line-through; }
+.calendar .chip.ridden { background: var(--sun); }
+.day-detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: hidden auto; padding: 4px 10px; }
+.day-detail > * { flex-shrink: 0; }
+.day-detail select { max-width: 100%; min-width: 0; }
+.session { border: 2px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.session .profile { display: block; max-height: 12vh; object-fit: fill; width: 100%; }
+.session .profile-button { display: block; width: 100%; padding: 2px; background: transparent; box-shadow: none; }
+.session .ask { border: 2px solid var(--sun); padding: 10px 12px; }
+@container (max-width: 760px) {
+  .screen > .calendar-layout { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: 55vh auto; }
+}
+.picture { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.picture img, .confirming img { width: min(100%, 360px); image-rendering: pixelated; border: 2px solid var(--line); }
+.thumb { width: 56px; height: 56px; image-rendering: pixelated; }
+.row.confirming { flex-direction: column; align-items: stretch; border: 2px solid var(--sun); padding: 10px 12px; width: 100%; box-sizing: border-box; }
+.confirming label { display: flex; flex-direction: column; gap: 4px; }
+.confirming img { align-self: center; }
+.scenes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.scenes button { display: flex; flex-direction: column; gap: 4px; padding: 4px; font-size: 11px; align-items: stretch; }
+.scenes canvas, .scenes .dice { width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; }
+.scenes .dice { display: flex; align-items: center; justify-content: center; font-size: 28px; background: #1b0f3d; color: var(--sun); }
+.legend .ctl { color: #14d9c4; }
+.legend .atl { color: #ff3fa4; }
+.legend .tsb { color: #ffe14d; }
+.columns { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 16px; }
+.list { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; padding: 0 4px 4px 0; }
+.list button { text-align: left; }
+.detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+.field { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.field input[type='number'] { width: 100px; }
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.tile { background: var(--panel); border-bottom: 2px solid var(--hot); padding: 6px 8px; display: flex; flex-direction: column; }
+.tile span { color: var(--dim); font-size: 11px; }
+.tile strong { font-size: 18px; }
+.ftp { border: 2px solid var(--sun); padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ftp h2 { font-size: 28px; }
+
+/* Two abreast, starting below the slope sign: its lower edge is 43 % down the picture. */
+.ride-controls {
+  position: fixed; right: 8px; top: calc(50vh - min(100vh, 56.25vw) * 0.06);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 156px; opacity: 0.85;
+}
+.ride-controls > :not(button), .ride-controls > .span, .ride-controls > .pause:has(+ [hidden]) { grid-column: 1 / -1; }
+.ride-controls button { padding: 4px 6px; font-size: 12px; }
+.slope { background: var(--panel); padding: 4px; display: flex; flex-direction: column; align-items: center; font-size: 12px; }
+.slope input { width: 90px; padding: 0; }
+.hint { font-size: 10px; color: var(--dim); background: rgba(20, 10, 46, 0.85); padding: 4px; margin: 0; }
+
+/* The track at the bottom edge, under the rider. */
+.now-playing {
+  position: fixed; left: 50%; bottom: 3vh; min-height: var(--card); justify-content: center; transform: translateX(-50%); z-index: 9;
+  /* Narrow enough to stay clear of the scene picker; long messages wrap. */
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: min(320px, 94vw);
+  background: rgba(20, 10, 46, 0.88); border: 2px solid var(--line); box-shadow: 4px 4px 0 var(--hot); padding: 6px 18px; font-size: 17px; text-align: center;
+}
+.now-playing[hidden] { display: none; }
+.now-playing .track { color: var(--sun); white-space: nowrap; }
+.now-playing .thumbs { display: flex; gap: 20px; }
+.now-playing button { display: flex; padding: 5px 14px; }
+.now-playing button.on { border-color: var(--sun); background: #3a2470; }
+.now-playing canvas { width: 33px; height: 30px; image-rendering: pixelated; pointer-events: none; }
+.now-playing .result { font-size: 14px; }
+.now-playing .result:empty { display: none; }
+.has-now-playing .toast { bottom: calc(3vh + var(--card) + 16px); }
+.toast {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
+  background: var(--panel); border: 2px solid var(--sun); padding: 8px 16px; white-space: pre-line; max-width: 90vw;
+}
+@media (max-width: 720px) {
+  .columns { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+}
+.warning { color: var(--sun); border-left: 4px solid var(--hot); padding-left: 10px; }
+.live { color: var(--line); white-space: pre-wrap; }
+.diagnostics { white-space: pre-wrap; font-size: 12px; }
+.grow { flex: 1; min-width: 0; }
+input.short { width: 72px; }
+.blocks { display: flex; flex-direction: column; gap: 6px; }
+.block { display: flex; gap: 10px; align-items: center; background: var(--panel); padding: 6px 10px 8px; }
+.block strong { width: 88px; text-transform: uppercase; color: var(--sun); font-size: 12px; }
+.block label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--dim); }
+.block small { width: 44px; }
+a.button {
+  background: var(--panel); color: var(--text); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--hot);
+  padding: 6px 14px; text-decoration: none; text-transform: uppercase; letter-spacing: 1px;
+}
+a.button:hover, a.button:focus-visible { background: #3a1f7a; border-color: var(--sun); outline: none; }
+
+.screen.wide { width: 96vw; height: 94vh; }
+.screen h3 { margin: 6px 0 0; font-size: 12px; color: var(--line); text-transform: uppercase; }
+.climb-card { border: 2px solid var(--sun); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.climb-card .profile { max-height: 20vh; object-fit: fill; }
+.columns.fill { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.columns.fill > .list { max-height: none; min-height: 0; }
+.detail.scroll { overflow: auto; min-height: 0; padding-right: 6px; }
+.detail.scroll > * { flex-shrink: 0; }
+.week { display: flex; flex-direction: column; gap: 4px; }
+.block.next { border: 2px solid var(--sun); }
+.week .profile { width: 90px; flex: none; }
+
+.editor { flex: 3 1 0; min-height: 200px; position: relative; overflow: hidden; background: #1b0f3d; border: 2px solid #5b3fb0; touch-action: none; }
+.editor svg { position: absolute; left: 0; top: 0; display: block; font: 11px ui-monospace, Menlo, monospace; user-select: none; }
+.editor svg:focus-visible { outline-offset: -3px; }
+.editor .grid { stroke: rgba(182, 164, 224, 0.18); }
+.editor .grid.ftp { stroke: rgba(255, 255, 255, 0.6); stroke-dasharray: 6 5; }
+.editor .axis { fill: var(--dim); pointer-events: none; }
+.editor .label { fill: var(--text); pointer-events: none; }
+.editor .label.on { fill: var(--sun); font-weight: bold; }
+.editor .column { fill: rgba(255, 255, 255, 0.04); stroke: rgba(182, 164, 224, 0.55); stroke-width: 1; cursor: grab; }
+.editor .column.on { fill: rgba(255, 225, 77, 0.14); stroke: var(--sun); stroke-width: 2; }
+.editor .shape { stroke: #140a2e; stroke-width: 2; cursor: grab; }
+.editor .shape.on { stroke: #ffffff; }
+.editor .hit { stroke: transparent; stroke-width: 14; }
+.editor .grip { fill: #ffffff; stroke: #140a2e; stroke-width: 1.5; }
+.editor .insert { fill: var(--hot); }
+.screen.builder > .blocks { flex: 2 1 0; min-height: 90px; overflow: auto; }
+.screen.builder > .blocks > * { flex-shrink: 0; }
+.block { border: 2px solid transparent; }
+.block.movable { border-color: #5b3fb0; cursor: grab; }
+.block.movable.on { border-color: var(--sun); }
+.block.dragging { opacity: 0.7; border-style: dashed; cursor: grabbing; }
+.drag { color: var(--dim); font-size: 18px; user-select: none; }
+
+.screen.builder { cursor: default; gap: 8px; }
+.screen.builder > header { cursor: grab; }
+.screen.builder > .status { font-size: 12px; }
+.screen.builder textarea { resize: none; }
+.screen.builder > .editor { flex: 1 1 0; min-height: 170px; }
+.screen.builder > .blocks { flex: 1 1 0; min-height: 130px; }
+.screen.builder .block { padding: 4px 10px; }
+.screen.builder { user-select: none; }
+.screen.builder input, .screen.builder textarea { user-select: text; }
+
+.scene-picker {
+  position: fixed; right: 4vw; bottom: 3vh; min-height: var(--card); justify-content: center; width: 290px; display: flex; flex-direction: column; gap: 6px;
+  background: rgba(20, 10, 46, 0.88); border: 2px solid var(--line); box-shadow: 4px 4px 0 var(--hot); padding: 8px 10px;
+  text-align: center;
+}
+/* The locker room: its menu on the left, the song where the scene selector sits on the main menu. */
+/* Everything in it is sized from the text, and the text from the window, so all rows show without scrolling. */
+.screen.locker { left: 2vw; transform: translateY(-50%); width: min(33em, 96vw) !important; height: auto !important; min-width: 0; resize: none; max-height: 98vh; gap: 0.4em; padding: 0.7em 1em; font-size: clamp(9px, min(2.5vh, 1.27vw), 16px); animation: appear 1.1s ease; }
+@keyframes appear { from { opacity: 0; } }
+.screen.locker > header canvas { height: 1.4em; width: auto; }
+.screen.locker button { padding: 0.25em 0.9em; }
+.wear { display: grid; grid-template-columns: 7em auto minmax(0, 1fr) auto 2.4em; gap: 0.5em; align-items: center; }
+.wear > .status { font-size: 1em; white-space: nowrap; line-height: 1.2; text-transform: uppercase; }
+.wear .worn { display: flex; justify-content: center; align-items: center; gap: 5px; min-width: 0; }
+.wear .worn strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; }
+.screen.locker .wear button { padding: 0 0.9em; font-size: 0.95em; line-height: 1.8em; box-shadow: 2px 2px 0 var(--hot); }
+.screen.locker .wear button.off { padding: 0; }
+.wear .worn strong.to-win { color: var(--dim); text-transform: uppercase; }
+.swatch { display: flex; gap: 2px; }
+.swatch i { width: 0.55em; height: 0.95em; border: 1px solid var(--ink); }
+.in-locker .now-playing { left: auto; right: 2vw; transform: none; width: min(270px, 94vw); }
+.scene-picker .row { flex-wrap: nowrap; justify-content: space-between; }
+.scene-picker strong { text-transform: uppercase; color: var(--sun); }
+.scene-picker .status { font-size: 11px; min-height: 31px; }
+
+.week.editing { border: 2px solid #5b3fb0; padding: 8px 10px 10px; gap: 8px; }
+.week.editing h3 { margin: 0; white-space: nowrap; }
+.sessions { display: flex; flex-direction: column; gap: 4px; min-height: 22px; }
+.sessions:empty::after { content: 'No sessions yet'; color: var(--dim); font-size: 12px; }
+.week select { max-width: 280px; }
+
+/* Where the keyboard is. Deliberately loud: solid yellow, a white edge, a pink ring and a glow. */
+@keyframes here {
+  50% { box-shadow: 0 0 0 8px var(--hot), 0 0 26px 14px rgba(255, 225, 77, 0.85); }
+}
+button:focus-visible, a.button:focus-visible, .calendar .tile-day:focus-visible, .scenes button:focus-visible {
+  background: var(--sun) !important;
+  color: var(--ink) !important;
+  border-color: #fff !important;
+  outline: 3px solid #fff !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--hot), 0 0 14px 8px rgba(255, 225, 77, 0.45) !important;
+  opacity: 1 !important;
+  font-weight: bold;
+  position: relative;
+  z-index: 5;
+  animation: here 0.9s ease-in-out infinite;
+}
+.menu button:focus-visible { transform: translateX(14px) scale(1.08); }
+.menu button:focus-visible::before { content: '▶'; position: absolute; left: 6px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, .editor svg:focus-visible, [tabindex]:focus-visible {
+  outline: 4px solid var(--sun) !important;
+  box-shadow: 0 0 0 8px var(--hot), 0 0 14px 8px rgba(255, 225, 77, 0.45) !important;
+  position: relative;
+  z-index: 5;
+}
+.editor svg:focus-visible { outline-offset: -4px; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { :focus-visible { animation: none !important; } }
+
+.sound-toggle, .next-track, .playlists { display: flex; justify-content: center; align-items: center; padding: 4px 8px; }
+.sound-toggle canvas, .next-track canvas, .playlists canvas { width: 33px; height: 27px; image-rendering: pixelated; pointer-events: none; }
+.next-track[hidden], .sound-corner[hidden] { display: none; }
+/* Centred in the strip above the picture: the same gap above, below and to the right. */
+.sound-corner {
+  --size: 37px;
+  --bar: max(0px, (100vh - 56.25vw) / 2);
+  --gap: clamp(8px, (var(--bar) - var(--size) - 3px) / 2, 48px);
+  position: fixed; top: var(--gap); right: calc(var(--gap) + 3px); z-index: 20; display: flex; gap: 10px;
+}
+.sound-corner button { height: var(--size); width: 53px; }
+/* A full-size window reaches into the corner: stay small and out of its way. */
+body:has(.screen.wide) .sound-corner { --size: 26px; --gap: 2px; }
+body:has(.screen.wide) .sound-corner button { width: 38px; padding: 2px; }
+body:has(.screen.wide) .sound-corner canvas { width: 22px; height: 18px; }
+/* Windows stop short of the sound and playlist buttons in the top corner. */
+.screen:not(.wide):not(.locker) { max-height: calc(100vh - 104px); }
+.song-list { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; padding: 6px; }
+.song-list .row { flex-wrap: nowrap; flex: none; }
+.open-list { display: flex; flex-direction: column; gap: 8px; border: 2px solid var(--line); padding: 8px 10px; }
+.open-list .song { cursor: grab; border: 2px solid transparent; border-width: 2px 0; }
+.open-list .song.dragging { opacity: 0.4; }
+.open-list .song.drop-above { border-top-color: var(--sun); }
+.open-list .song.drop-below { border-bottom-color: var(--sun); }
+.song-list select.add-to { width: 9.5em; flex: none; padding: 1px 4px; font-size: 12px; cursor: pointer; }
+.grip { color: var(--dim); font-size: 18px; user-select: none; }
+.song-name { cursor: pointer; user-select: none; }
+.block strong.song-name { font-size: 16px; }
+.song-name:hover { color: var(--sun); }
+.sound-row { display: flex; gap: 8px; justify-content: flex-end; }
+.sound-row button { flex: 1; }
+
+.picker { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(10, 4, 26, 0.75); }
+.picker-box { width: min(440px, 92vw); max-height: 90vh; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: var(--ink); border: 2px solid var(--line); box-shadow: 6px 6px 0 var(--hot); }
+.picker-box h2 { margin: 0; font-size: 16px; color: var(--sun); text-transform: uppercase; }
+.picker-list { display: flex; flex-direction: column; gap: 10px; overflow: auto; padding: 10px; min-height: 0; }
+.data-panel { display: flex; flex-direction: column; gap: 8px; }
+
+.tempo { display: flex; align-items: center; justify-content: space-between; gap: 4px; background: var(--panel); border: 2px solid var(--line); padding: 0 2px; font-size: 12px; white-space: nowrap; }
+.tempo[hidden] { display: none; }
+.tempo .bpm { min-width: 52px; text-align: center; color: var(--sun); }
+.sound-corner .tempo { height: var(--size); }
+.sound-corner .tempo button, .ride-controls .tempo button, body:has(.screen.wide) .sound-corner .tempo button { width: 24px; height: auto; padding: 0; border: 0; box-shadow: none; background: transparent; font-size: 18px; }
+
+/* In a narrow window the scene box would lie over the menu: it moves to the top. */
+@media (max-width: 640px) {
+  .scene-picker { top: 8px; bottom: auto; left: 8px; right: auto; width: min(290px, calc(100vw - 96px)); }
+}

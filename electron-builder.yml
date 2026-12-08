@@ -1,0 +1,33 @@
+appId: local.spandexclimb.app
+productName: Spandex Climb
+directories:
+  output: release
+  buildResources: build
+# Only the built files go in. Never .env, tokens or source.
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+  - LICENSE
+publish: null
+mac:
+  category: public.app-category.sports
+  icon: build/icon.icns
+  target:
+    - dmg
+  # Ad-hoc signature: not notarised, but not reported as "damaged" either.
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    NSBluetoothAlwaysUsageDescription: Spandex Climb connects to your smart trainer and heart-rate strap over Bluetooth.
+    NSBluetoothPeripheralUsageDescription: Spandex Climb connects to your smart trainer and heart-rate strap over Bluetooth.
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
