@@ -13,6 +13,12 @@ export interface StatusEvent {
   message: string;
 }
 
+/**
+ * What became of a resistance command. 'superseded': a newer one took its place
+ * before the trainer had answered.
+ */
+export type CommandOutcome = 'applied' | 'superseded' | 'failed' | 'unsupported';
+
 export interface Trainer {
   readonly kind: 'mock' | 'ftms' | 'cps';
   readonly name: string;
@@ -22,12 +28,12 @@ export interface Trainer {
   onStatus: ((e: StatusEvent) => void) | null;
   connect(): Promise<void>;
   disconnect(): void;
-  setTargetPower(watts: number): void;
+  setTargetPower(watts: number): Promise<CommandOutcome>;
   /**
    * Slope simulation: gradient in percent plus rolling resistance. `expectedWatts`
    * is what Hard mode hopes that slope asks for; only the mock trainer uses it.
    */
-  setSimulation(gradePercent: number, crr: number, massKg?: number, expectedWatts?: number): void;
+  setSimulation(gradePercent: number, crr: number, massKg?: number, expectedWatts?: number): Promise<CommandOutcome>;
   read(): Reading;
   /** Raw data counters for troubleshooting, one line each. */
   diagnostics?(): string;

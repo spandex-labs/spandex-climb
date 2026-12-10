@@ -15,10 +15,11 @@ import {
   parseCyclingPower,
   parseIndoorBikeData,
   RESULT_NOT_PERMITTED,
+  RESULT_NOT_SUPPORTED,
   RESULT_SUCCESS,
   wahooUnlock,
 } from './parsers';
-import type { LinkState, Reading, StatusEvent, Trainer } from './types';
+import type { CommandOutcome, LinkState, Reading, StatusEvent, Trainer } from './types';
 
 export const FTMS_SERVICE = 0x1826;
 export const CPS_SERVICE = 0x1818;
@@ -33,8 +34,11 @@ const STALE_MS = 3000;
 const RESPONSE_TIMEOUT = 3000;
 const WAHOO_TIMEOUT = 1000;
 const WAHOO_SETTLE = 700;
+/** A write that never comes back must not hold up everything behind it. */
+const WRITE_TIMEOUT = 5000;
 
 type Field = { value: number; at: number };
+type Job = { packets: Uint8Array<ArrayBuffer>[]; done: (outcome: CommandOutcome) => void };
 
 /** What has arrived on one data characteristic, for troubleshooting. */
 type Feed = { subscribed: boolean; packets: number; last: string; error: string };
@@ -65,7 +69,7 @@ export class BluetoothTrainer implements Trainer {
   private controlError = '';
   private lastResponse = '';
   /** The newest command not yet sent; it may take more than one packet. */
-  private pending: Uint8Array<ArrayBuffer>[] | null = null;
+  private pending: Job | null = null;
   private writing = false;
   private waiting: { op: number; resolve: (result: number) => void } | null = null;
   private ftmsPower: Field | null = null;
@@ -84,6 +88,7 @@ export class BluetoothTrainer implements Trainer {
     this.link = new GattLink(device, 'Trainer', (s) => this.setup(s), options.delays);
     this.link.onStatus = (e) => {
       if (e.state !== 'connected') {
+        this.pending?.done('failed');
         this.pending = null;
         this.waiting?.resolve(0);
       }
@@ -145,12 +150,12 @@ export class BluetoothTrainer implements Trainer {
     ].filter(Boolean).join('\n');
   }
 
-  setTargetPower(watts: number): void {
-    this.send([this.protocol === 'vendor' ? encodeWahooErg(watts) : encodeTargetPower(watts)]);
+  setTargetPower(watts: number): Promise<CommandOutcome> {
+    return this.send([this.protocol === 'vendor' ? encodeWahooErg(watts) : encodeTargetPower(watts)]);
   }
 
-  setSimulation(gradePercent: number, crr: number, massKg = 83): void {
-    this.send(
+  setSimulation(gradePercent: number, crr: number, massKg = 83): Promise<CommandOutcome> {
+    return this.send(
       this.protocol === 'vendor'
         ? // Simulation mode has to be restored before each gradient.
           [encodeWahooSim(massKg, crr), encodeWahooGrade(gradePercent)]
@@ -288,19 +293,31 @@ export class BluetoothTrainer implements Trainer {
           : setTimeout(() => resolve(0), RESPONSE_TIMEOUT);
       this.waiting = { op: data[0], resolve };
     });
-    try {
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    const hung = new Promise<number>((resolve) => {
+      limit = setTimeout(() => resolve(0), WRITE_TIMEOUT);
+    });
+    const sent = (async () => {
       await control.writeValueWithResponse(data);
-      return await answer;
+      return answer;
+    })();
+    try {
+      return await Promise.race([sent, hung]);
     } finally {
       clearTimeout(timer);
+      clearTimeout(limit);
       this.waiting = null;
     }
   }
 
   /** Only the newest command matters, so older unsent ones are replaced. */
-  private send(packets: Uint8Array<ArrayBuffer>[]): void {
-    this.pending = packets;
-    void this.pump();
+  private send(packets: Uint8Array<ArrayBuffer>[]): Promise<CommandOutcome> {
+    if (!this.control || this.link.state !== 'connected') return Promise.resolve('failed');
+    return new Promise((done) => {
+      this.pending?.done('superseded');
+      this.pending = { packets, done };
+      void this.pump();
+    });
   }
 
   private async pump(): Promise<void> {
@@ -308,11 +325,11 @@ export class BluetoothTrainer implements Trainer {
     this.writing = true;
     let failures = 0;
     while (this.pending && this.control) {
-      const packets = this.pending;
+      const job = this.pending;
       this.pending = null;
       let result = 0;
       try {
-        for (const data of packets) {
+        for (const data of job.packets) {
           result = await this.write(data);
           if (result !== RESULT_SUCCESS) break;
         }
@@ -322,11 +339,16 @@ export class BluetoothTrainer implements Trainer {
       } catch (e) {
         console.warn('Trainer write failed', e);
       }
-      if (result === RESULT_SUCCESS) failures = 0;
-      else if (++failures < 3 && this.link.state === 'connected') this.pending ??= packets;
-      else if (this.link.state === 'connected') {
-        this.onStatus?.({ state: 'connected', message: 'The trainer rejected the resistance command' });
-      }
+      if (result === RESULT_SUCCESS) {
+        failures = 0;
+        job.done('applied');
+      } else if (result === RESULT_NOT_SUPPORTED) {
+        // Asking again will not teach it.
+        job.done('unsupported');
+      } else if (++failures < 3 && this.link.state === 'connected') {
+        if (this.pending) job.done('superseded');
+        else this.pending = job;
+      } else job.done('failed');
     }
     this.writing = false;
   }

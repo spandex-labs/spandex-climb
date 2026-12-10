@@ -1,7 +1,8 @@
 /** Screen flow and the glue between trainer, ride session and renderer. */
 import type { HeartRateSensor } from './ble/heartRate';
+import { TrainerControl } from './ble/control';
 import { MockTrainer } from './ble/mock';
-import type { Reading, StatusEvent, Trainer } from './ble/types';
+import type { CommandOutcome, Reading, StatusEvent, Trainer } from './ble/types';
 import { drawConfetti } from './game/confetti';
 import { drawText } from './game/font';
 import type { Ctx } from './game/pixel';
@@ -30,7 +31,7 @@ import type { FtpResult } from './workout/rampTest';
 import { climbFor, climbGrade, recordKey, type Climb } from './workout/climbs';
 import { allPlans } from './storage/plans';
 import { planSession } from './workout/plans';
-import { el } from './ui/dom';
+import { button, el } from './ui/dom';
 import { drawHud } from './ui/hud';
 import { slopeAlong, Trail, type Slope } from './ui/slopeSign';
 import { rideControls } from './ui/rideControls';
@@ -137,7 +138,9 @@ export class App {
   private readonly ctx: Ctx;
   private readonly ui: HTMLElement;
   private controls: { refresh: () => void } | null = null;
-  private lastCommand = '';
+  private readonly resistance = new TrainerControl((command) => this.sendToTrainer(command));
+  /** Shown while a ride has ended but the trainer may still be holding on. */
+  private releaseWarning: HTMLElement | null = null;
   /** The finish celebration between the last pedal stroke and the results. */
   /** The ghost as last seen on the road, kept for the finish. */
   private finishers: Other[] = [];
@@ -254,9 +257,11 @@ export class App {
     if (this.trainer && this.trainer !== trainer) {
       this.trainer.onStatus = null;
       this.trainer.disconnect();
+      this.resistance.reset();
+      this.resistance.held = false;
+      this.clearReleaseWarning();
     }
     this.trainer = trainer;
-    this.lastCommand = '';
     trainer.onStatus = (e) => this.onTrainerStatus(e);
   }
 
@@ -310,14 +315,13 @@ export class App {
   }
 
   private onTrainerStatus(e: StatusEvent): void {
-    if (e.state === 'connected' && this.alert === '' && this.session) {
-      // A warning while still connected, e.g. a rejected command.
-      this.toast(e.message);
-    } else if (e.state === 'connected') {
+    if (e.state === 'connected') {
       this.alert = '';
       // Targets must be written again after a reconnect.
-      this.lastCommand = '';
+      this.resistance.reset();
       if (this.session) this.toast(`${e.message}. Press space to resume.`);
+      // A ride ended while the trainer was away: let go of it now.
+      else if (this.resistance.held) void this.releaseTrainer();
     } else if (e.state !== 'connecting') {
       this.alert = e.message;
       this.session?.pause('TRAINER DISCONNECTED');
@@ -387,7 +391,8 @@ export class App {
     };
     this.session = new RideSession(config);
     this.riding = { rider, planKey: extra.planKey ?? '', planName: extra.planName ?? '' };
-    this.lastCommand = '';
+    this.resistance.reset();
+    this.clearReleaseWarning();
     this.autosaved = 0;
     this.alert = '';
     this.ghost = null;
@@ -516,12 +521,34 @@ export class App {
     }
   }
 
-  private send(command: TrainerCommand): void {
-    const key = JSON.stringify(command);
-    if (key === this.lastCommand || !this.trainer?.canControl || !this.trainerReady) return;
-    this.lastCommand = key;
-    if (command.type === 'erg') this.trainer.setTargetPower(command.watts);
-    else this.trainer.setSimulation(command.grade, this.scene.scenery.crr, this.rider.riderKg + this.rider.bikeKg, command.expected);
+  private sendToTrainer(command: TrainerCommand): Promise<CommandOutcome> {
+    const trainer = this.trainer;
+    if (!trainer?.canControl || !this.trainerReady) return Promise.resolve('failed');
+    if (command.type === 'erg') return trainer.setTargetPower(command.watts);
+    return trainer.setSimulation(command.grade, this.scene.scenery.crr, this.rider.riderKg + this.rider.bikeKg, command.expected);
+  }
+
+  /** Takes the resistance off after a ride, and says so plainly if the trainer would not. */
+  private async releaseTrainer(): Promise<void> {
+    this.clearReleaseWarning();
+    if (!this.resistance.held) return;
+    // False: refused. Null: a new ride or trainer has taken over, which needs no warning.
+    if ((await this.resistance.release()) !== false || this.session) return;
+    this.clearReleaseWarning();
+    const retry = button('TRY AGAIN', () => void this.releaseTrainer(), 'small');
+    const close = button('OK', () => this.clearReleaseWarning(), 'small');
+    this.releaseWarning = el(
+      'div',
+      { class: 'release-warning', role: 'alert' },
+      el('p', {}, 'The trainer did not confirm that it let go of the resistance. If it still feels hard, switch it off and on.'),
+      el('div', { class: 'row' }, retry, close),
+    );
+    document.body.append(this.releaseWarning);
+  }
+
+  private clearReleaseWarning(): void {
+    this.releaseWarning?.remove();
+    this.releaseWarning = null;
   }
 
   update(dt: number): void {
@@ -582,11 +609,12 @@ export class App {
 
     const command = ride.command();
     // While paused, ease off so that restarting is not a leg press.
-    this.send(
-      ride.phase === 'paused' && command.type === 'erg'
-        ? { type: 'erg', watts: Math.min(command.watts, 100) }
-        : command,
-    );
+    if (this.trainer?.canControl && this.trainerReady) {
+      this.resistance.want(
+        ride.phase === 'paused' && command.type === 'erg' ? { type: 'erg', watts: Math.min(command.watts, 100) } : command,
+        dt,
+      );
+    }
 
     const moving = ride.phase === 'riding';
     this.finishers = this.others(ride);
@@ -712,7 +740,7 @@ export class App {
     const { mode } = ride.config;
     const velodrome = ride.endReason === 'complete' && this.scene.scenery.id === 'cobbles' && (mode === 'workout' || mode === 'ftp20');
     if (ride.endReason !== 'stopped' && !velodrome) this.sound.effect('finish');
-    this.send({ type: 'sim', grade: 0 });
+    void this.releaseTrainer();
     void this.wakeLock?.release();
     this.wakeLock = null;
     if (ride.samples.length < 5) {
@@ -832,7 +860,7 @@ export class App {
       drawHud(ctx, this.session, {
         fps,
         debug: this.settings.debug,
-        alert: this.alert,
+        alert: this.alert || this.resistance.fault,
         control: this.trainer?.canControl ?? false,
         slope: this.slopeOf(this.session),
         pointer: this.pointer,
@@ -882,7 +910,7 @@ export class App {
         return;
       }
       if (this.session) return;
-      if (e.target.closest('.screen, .menu, .toast, .sound-corner, .picker, .now-playing')) return;
+      if (e.target.closest('.screen, .menu, .toast, .release-warning, .sound-corner, .picker, .now-playing')) return;
       // An FTP result that has not been saved yet should not vanish on a stray click.
       if (this.screen === 'results' && this.ui.querySelector('.ftp button.primary')) return;
       this.close();

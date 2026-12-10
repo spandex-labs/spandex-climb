@@ -180,6 +180,10 @@ input:focus, textarea:focus, select:focus { border-color: var(--sun); outline: n
   .columns { grid-template-columns: 1fr; }
   .tiles { grid-template-columns: repeat(2, 1fr); }
 }
+.release-warning {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 11;
+  background: var(--panel); border: 2px solid var(--hot); padding: 4px 16px 12px; width: min(460px, 90vw);
+}
 .warning { color: var(--sun); border-left: 4px solid var(--hot); padding-left: 10px; }
 .live { color: var(--line); white-space: pre-wrap; }
 .diagnostics { white-space: pre-wrap; font-size: 12px; }

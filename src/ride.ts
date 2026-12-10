@@ -42,6 +42,8 @@ export interface RideConfig {
 /** Percent per press of the flex buttons, and how far they go. */
 export const FLEX_STEP = 5;
 const FLEX_LIMIT = 30;
+export const NO_SIGNAL = 'NO POWER SIGNAL';
+export const SIGNAL_BACK = 'SIGNAL BACK: PRESS SPACE';
 /** A change of target bigger than this share of FTP is a new effort, not a ramp. */
 const JUMP = 0.03;
 
@@ -71,6 +73,8 @@ export class RideSession {
   private readonly physics: PhysicsParams;
   private startTime: number;
   private pausedFor = 0;
+  /** Paused because the power readings stopped. */
+  private lostSignal = false;
   private bucket = { power: 0, cadence: 0, n: 0 };
   /** The last target seen, to spot jumps; what ERG is easing from; and for how long. */
   private lastTarget: number | null = null;
@@ -165,9 +169,16 @@ export class RideSession {
     }
     if (this.phase === 'paused') {
       this.pausedFor += dt;
+      if (this.lostSignal) this.pauseReason = reading.power === null ? NO_SIGNAL : SIGNAL_BACK;
       return;
     }
     if (this.phase !== 'riding') return;
+    // No reading is not the same as not pedalling: stop rather than record zeros.
+    if (reading.power === null) {
+      this.pause(NO_SIGNAL);
+      this.lostSignal = true;
+      return;
+    }
 
     this.physics.grade = this.roadGrade() / 100;
     this.speed = stepSpeed(this.speed, power, this.physics, dt);
@@ -242,6 +253,7 @@ export class RideSession {
   resume(): void {
     if (this.phase !== 'paused') return;
     this.pauseReason = '';
+    this.lostSignal = false;
     if (this.countdown > 0) {
       this.countdown = 3;
       this.phase = 'countdown';

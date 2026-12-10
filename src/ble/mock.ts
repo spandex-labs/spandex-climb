@@ -1,5 +1,5 @@
 /** A simulated trainer so the whole app works without hardware. */
-import type { LinkState, Reading, StatusEvent, Trainer } from './types';
+import type { CommandOutcome, LinkState, Reading, StatusEvent, Trainer } from './types';
 
 export class MockTrainer implements Trainer {
   readonly kind = 'mock';
@@ -41,15 +41,17 @@ export class MockTrainer implements Trainer {
     this.onStatus?.({ state: this.state, message: 'Mock trainer disconnected' });
   }
 
-  setTargetPower(watts: number): void {
+  async setTargetPower(watts: number): Promise<CommandOutcome> {
     this.mode = 'erg';
     this.target = watts;
+    return 'applied';
   }
 
-  setSimulation(gradePercent: number, _crr?: number, _massKg?: number, expectedWatts?: number): void {
+  async setSimulation(gradePercent: number, _crr?: number, _massKg?: number, expectedWatts?: number): Promise<CommandOutcome> {
     this.mode = 'sim';
     this.grade = gradePercent;
     this.expected = expectedWatts ?? null;
+    return 'applied';
   }
 
   update(dt: number): void {

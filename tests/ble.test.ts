@@ -152,6 +152,39 @@ describe('BluetoothTrainer', () => {
     expect(control.writes).toEqual([[0x05, 150, 0], [0x00], [0x05, 150, 0]]);
   });
 
+  it('says what became of each command', async () => {
+    const { device, characteristic } = fakeDevice([FTMS_SERVICE]);
+    const trainer = new BluetoothTrainer(asDevice(device), { delays: [] });
+    await trainer.connect();
+    const control = characteristic(0x2ad9);
+    expect(await trainer.setTargetPower(200)).toBe('applied');
+    control.results.push(4, 4, 4);
+    expect(await trainer.setTargetPower(100)).toBe('failed');
+    control.results.push(2);
+    const writes = control.writes.length;
+    expect(await trainer.setSimulation(0, 0.004)).toBe('unsupported');
+    expect(control.writes).toHaveLength(writes + 1);
+    const first = trainer.setTargetPower(150);
+    const second = trainer.setTargetPower(160);
+    const third = trainer.setTargetPower(170);
+    expect(await Promise.all([first, second, third])).toEqual(['applied', 'superseded', 'applied']);
+    trainer.disconnect();
+    expect(await trainer.setTargetPower(200)).toBe('failed');
+  });
+
+  it('does not wait for ever on a write that never returns', async () => {
+    vi.useFakeTimers();
+    const { device, characteristic } = fakeDevice([FTMS_SERVICE]);
+    const trainer = new BluetoothTrainer(asDevice(device), { delays: [] });
+    const connected = trainer.connect();
+    await vi.runAllTimersAsync();
+    await connected;
+    characteristic(0x2ad9).writeValueWithResponse = () => new Promise<void>(() => {});
+    const outcome = trainer.setTargetPower(200);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await outcome).toBe('failed');
+  });
+
   it('falls back to Cycling Power without ERG', async () => {
     const { device, characteristic } = fakeDevice([CPS_SERVICE]);
     const trainer = new BluetoothTrainer(asDevice(device), { now: () => 0 });

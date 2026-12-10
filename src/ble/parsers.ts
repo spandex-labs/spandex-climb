@@ -105,6 +105,7 @@ export const OP = {
 } as const;
 
 export const RESULT_SUCCESS = 0x01;
+export const RESULT_NOT_SUPPORTED = 0x02;
 export const RESULT_NOT_PERMITTED = 0x05;
 
 export function encodeTargetPower(watts: number): Uint8Array<ArrayBuffer> {
