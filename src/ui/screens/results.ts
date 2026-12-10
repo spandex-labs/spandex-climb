@@ -7,12 +7,13 @@ import { ghostFromRide } from '../../workout/ghost';
 import { formatTime } from '../../workout/metrics';
 import type { FtpResult } from '../../workout/rampTest';
 import type { Ride } from '../../workout/types';
-import { powerChart, zoneChart } from '../charts';
+import { zoneChart } from '../charts';
 import { button, el } from '../dom';
 import { ftpCoach } from '../ftpCoach';
 import type { Glitter } from '../../workout/levels';
 import { intervalsUpload } from '../intervalsPanel';
 import { levelPanel } from '../levelPanel';
+import { rideAnalysis } from '../rideAnalysis';
 import { ridePicturePanel } from '../ridePicturePanel';
 import { stravaPanel } from '../stravaPanel';
 import { frame } from './frame';
@@ -96,9 +97,10 @@ export function resultsScreen(app: App): HTMLElement {
       tile('WORK', `${Math.round(s.kilojoules)} kJ`),
       ...(score?.scoredSeconds ? [tile(`ON TARGET (${score.control === 'erg' ? 'ERG' : 'HARD'})`, `${Math.round((100 * score.onTargetSeconds) / score.scoredSeconds)} %`)] : []),
     ),
-    ridePicturePanel(app, ride),
-    powerChart(ride.samples, ride.ftp),
+    rideAnalysis(app, ride),
+    el('h3', {}, 'Time in zones'),
     zoneChart(s.zoneSeconds),
+    ridePicturePanel(app, ride),
     el(
       'div',
       { class: 'row' },

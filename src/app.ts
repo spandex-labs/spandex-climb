@@ -40,7 +40,7 @@ import { calendarScreen } from './ui/screens/calendar';
 import { connectScreen } from './ui/screens/connect';
 import { aboutScreen } from './ui/screens/about';
 import { fitnessScreen } from './ui/screens/fitness';
-import { historyScreen } from './ui/screens/history';
+import { historyScreen, newHistoryState } from './ui/screens/history';
 import { plansScreen } from './ui/screens/plans';
 import { ridersScreen } from './ui/screens/riders';
 import { startScreen } from './ui/screens/start';
@@ -120,6 +120,7 @@ export class App {
   draftDirty = false;
   /** Search and filters of the workout library in the builder. */
   readonly library = newLibraryState();
+  readonly history = newHistoryState();
   /** The plan being made. */
   planner: PlannerState | null = null;
   /** Things in the locker room being looked at but not won yet. */
