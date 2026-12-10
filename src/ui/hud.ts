@@ -52,6 +52,8 @@ export interface HudInfo {
   /** False for power-only trainers: targets are shown but not applied. */
   control: boolean;
   slope: Slope;
+  /** What the rider weighs, for watts per kilo. */
+  kg: number;
   /** Where the mouse is on the picture, in its own pixels. */
   pointer: [number, number] | null;
   /** Gap to the ghost; positive means the rider is ahead. */
@@ -151,16 +153,18 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
   drawText(ctx, goal, W / 2, 255, { align: 'center', color: goalColor });
   zoneBar(ctx, 160, 265, 160, fraction, target === null ? null : target / config.ftp);
 
-  drawText(ctx, 'KM/H', 338, 228, { color: DIM });
-  drawText(ctx, (ride.speed * 3.6).toFixed(1), 338, 238, { scale: 2 });
-  drawText(ctx, '% FTP', 420, 228, { color: DIM });
-  drawText(ctx, String(Math.round(fraction * 100)), 420, 238, { scale: 2, color });
+  drawText(ctx, 'KM/H', 332, 228, { color: DIM });
+  drawText(ctx, (ride.speed * 3.6).toFixed(1), 332, 238, { scale: 2 });
+  drawText(ctx, 'W/KG', 388, 228, { color: DIM });
+  drawText(ctx, reading.power === null ? '--' : (ride.smoothPower / info.kg).toFixed(1), 388, 238, { scale: 2, color });
+  drawText(ctx, '% FTP', 436, 228, { color: DIM });
+  drawText(ctx, String(Math.round(fraction * 100)), 436, 238, { scale: 2, color });
   const mode = !info.control
     ? 'NO ERG CONTROL'
     : target === null
       ? `${climb ? 'GRADE' : 'SLOPE'} ${ride.roadGrade().toFixed(1)}%`
       : `${ride.holdsPower ? 'HARD' : 'ERG'}${ride.flex ? ` ${ride.flex > 0 ? '+' : ''}${ride.flex}%` : ''}`;
-  drawText(ctx, mode, 338, 259, { color: CYAN });
+  drawText(ctx, mode, 332, 259, { color: CYAN });
 
   if (info.ghost) {
     const { name, metres, seconds, watts: theirs } = info.ghost;

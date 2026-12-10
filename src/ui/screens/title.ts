@@ -1,6 +1,7 @@
 import type { App } from '../../app';
 import { SCENERY_LIST } from '../../game/scenery';
 import { button, el } from '../dom';
+import { levelBar } from '../levelPanel';
 
 /** Previous and next arrows around the scene's name; the backdrop changes as you flip. */
 function scenePicker(app: App): HTMLElement {
@@ -53,6 +54,7 @@ export function titleScreen(app: App): HTMLElement {
     el('p', { class: 'status' }, app.trainerReady ? `${app.trainer!.name} connected` : 'No trainer connected'),
     // Who is riding is a switch rather than a section, so it sits below the menu.
     button(`RIDER: ${app.rider.name}  ·  FTP ${app.rider.ftp} W`, () => app.go('riders'), 'small rider-switch'),
+    app.settings.arcade.levels && app.rider.glitter !== null ? levelBar(app.rider.glitter) : null,
     scenePicker(app),
   );
 }

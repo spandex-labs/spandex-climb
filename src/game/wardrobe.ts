@@ -341,7 +341,7 @@ export const ITEMS: { [S in Slot]: Item<S>[] } = {
 
 /** How many of each are there from the start. Everything else has to be won. */
 export const FREE: Record<Slot, number> = {
-  jersey: 3, shorts: 3, socks: 3, shoes: 3, warmers: 0, arms: 0, gloves: 0, head: 0, glasses: 0, bike: 1,
+  jersey: 3, shorts: 3, socks: 3, shoes: 3, warmers: 1, arms: 1, gloves: 1, head: 1, glasses: 1, bike: 1,
 };
 
 /** Everything that can be won. */
@@ -382,16 +382,25 @@ export function owned(wardrobe: Wardrobe, slot: Slot, all: boolean = UNLOCK_ALL)
   return (ITEMS[slot] as Item[]).filter((item, i) => i < FREE[slot] || all || wardrobe.won.includes(item.id));
 }
 
-/** What is on: the chosen thing if it is the rider's, else the first free one, else nothing. */
+/** What is on: the chosen thing if it is the rider's, else nothing where one can do without, else the first free one. */
 export function wornItem<S extends Slot>(wardrobe: Wardrobe, slot: S, all: boolean = UNLOCK_ALL): Item<S> {
   const bare = BARE[slot] as Item<S> | undefined;
   const chosen = owned(wardrobe, slot, all).find((i) => i.id === wardrobe.worn[slot]) as Item<S> | undefined;
-  return chosen ?? (FREE[slot] ? ITEMS[slot][0] : bare!);
+  return chosen ?? bare ?? ITEMS[slot][0];
 }
 
 export function lookOf(wardrobe: Wardrobe): Look {
   return Object.fromEntries(SLOTS.map((slot) => [slot, wornItem(wardrobe, slot).look])) as unknown as Look;
 }
+
+/** The same with some things only tried on, won or not. */
+export const lookWith = (wardrobe: Wardrobe, tried: Partial<Record<Slot, string>>): Look => ({
+  ...lookOf(wardrobe),
+  ...Object.fromEntries(SLOTS.flatMap((slot) => {
+    const item = (ITEMS[slot] as Item[]).find((i) => i.id === tried[slot]);
+    return item ? [[slot, item.look]] : [];
+  })),
+});
 
 export const DEFAULT_LOOK = lookOf({ won: [], worn: {} });
 
@@ -405,7 +414,8 @@ export function winItem(wardrobe: Wardrobe, random: () => number = Math.random):
 }
 
 /** The item a ride won, from the id saved with it; undefined if it won none. */
-export const prizeById = (id: string | undefined): Item | undefined => PRIZES.find((p) => p.id === id);
+export const prizeById = (id: string | undefined): Item | undefined =>
+  SLOTS.flatMap((slot) => ITEMS[slot] as Item[]).find((p) => p.id === id);
 
 /** Something different in every slot, from what is there to wear. */
 export function surprise(wardrobe: Wardrobe, random: () => number = Math.random, all: boolean = UNLOCK_ALL): void {

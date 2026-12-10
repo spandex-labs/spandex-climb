@@ -49,7 +49,7 @@ import { resultsScreen, type ResultsData } from './ui/screens/results';
 import { lockerScreen } from './ui/screens/locker';
 import { Dancer } from './game/dancer';
 import { drawLockerRoom } from './game/lockerRoom';
-import { completed, lookOf, winItem } from './game/wardrobe';
+import { completed, lookOf, lookWith, winItem, type Slot } from './game/wardrobe';
 import { settingsScreen } from './ui/screens/settings';
 import { plannerScreen, type PlannerState } from './ui/screens/planner';
 import { importFiles, setupScreen } from './ui/screens/setup';
@@ -57,6 +57,10 @@ import { newLibraryState } from './ui/libraryPanel';
 import { testsScreen } from './ui/screens/tests';
 import { titleScreen } from './ui/screens/title';
 import { arrowFocus } from './ui/window';
+import { glitterOf, glitterTotal, levelAt } from './workout/levels';
+import { isTestKind, TESTS } from './workout/rampTest';
+import { levelPanel } from './ui/levelPanel';
+import type { Ride } from './workout/types';
 import { formatTime, zoneIndex } from './workout/metrics';
 import type { Workout } from './workout/types';
 
@@ -118,6 +122,8 @@ export class App {
   readonly library = newLibraryState();
   /** The plan being made. */
   planner: PlannerState | null = null;
+  /** Things in the locker room being looked at but not won yet. */
+  tryOn: Partial<Record<Slot, string>> = {};
   results: ResultsData | null = null;
   /** Connection problem to show on screen. */
   alert = '';
@@ -186,6 +192,7 @@ export class App {
     this.listen();
     // The desktop app may play at once; a browser holds the sound until the first click or key.
     this.sound.unlock();
+    void this.countGlitter().catch(() => undefined);
   }
 
   get rider(): Rider {
@@ -710,6 +717,35 @@ export class App {
     this.persist();
   }
 
+  /** Riders from before there were levels get theirs from the rides they have. */
+  private async countGlitter(): Promise<void> {
+    const missing = this.settings.riders.filter((r) => r.glitter === null);
+    if (!missing.length) return;
+    const all = await listRides();
+    for (const rider of missing) rider.glitter ??= glitterTotal(all.filter((r) => (r.riderId ?? FIRST_RIDER) === rider.id));
+    this.persist();
+    if (this.screen === 'title') this.refreshScreen();
+  }
+
+  /** Glitter for a ride just saved; every new level wins something for the locker room. */
+  private async giveGlitter(rider: Rider, ride: Ride): Promise<void> {
+    if (!this.settings.arcade.levels) return;
+    const rides = (await listRides()).filter((r) => (r.riderId ?? FIRST_RIDER) === rider.id);
+    const earned = glitterOf(ride, rides);
+    const before = rider.glitter ?? glitterTotal(rides.filter((r) => r.id !== ride.id));
+    rider.glitter = before + earned.total;
+    const prizes: string[] = [];
+    for (let l = levelAt(before).level; l < levelAt(rider.glitter).level; l++) {
+      const item = winItem(rider.wardrobe);
+      if (item) prizes.push(item.name);
+    }
+    this.persist();
+    const results: ResultsData | null = this.results;
+    if (results?.ride.id !== ride.id) return;
+    results.level = { before, earned, prizes };
+    this.ui.querySelector('.level-slot')?.replaceChildren(levelPanel(before, earned, prizes));
+  }
+
   private async giveBadges(rider: Rider, deeds: { ftpRaised: boolean; rampFinished: boolean; summit: boolean }): Promise<void> {
     if (!this.settings.arcade.badges) return;
     const rides = (await listRides()).filter((r) => (r.riderId ?? FIRST_RIDER) === rider.id);
@@ -745,7 +781,7 @@ export class App {
     this.session = null;
     // On Roubaix a planned training that ran its full time still has the velodrome to come.
     const { mode } = ride.config;
-    const velodrome = ride.endReason === 'complete' && this.scene.scenery.id === 'cobbles' && (mode === 'workout' || mode === 'ftp20');
+    const velodrome = ride.endReason === 'complete' && this.scene.scenery.id === 'cobbles' && (mode === 'workout' || (isTestKind(mode) && mode !== 'ramp'));
     if (ride.endReason !== 'stopped' && !velodrome) this.sound.effect('finish');
     void this.releaseTrainer();
     void this.wakeLock?.release();
@@ -769,6 +805,7 @@ export class App {
       .then(async () => {
         if (!rider) return;
         const raised = rider.autoFtp && !ride.isTest ? await this.adjustFtp(rider) : false;
+        await this.giveGlitter(rider, record);
         await this.giveBadges(rider, {
           ftpRaised: raised || (applied && rider.ftp > ftpBefore),
           rampFinished: ride.config.mode === 'ramp' && applied,
@@ -783,7 +820,7 @@ export class App {
         ? {
             result,
             applied,
-            label: ride.config.mode === 'ramp' ? '75 % of best 1 minute' : '95 % of the 20 minute average',
+            label: mode === 'ramp' || !isTestKind(mode) ? '75 % of best 1 minute' : TESTS[mode].label,
           }
         : null,
     };
@@ -838,7 +875,7 @@ export class App {
   private paint(fps: number): void {
     const ctx = this.ctx;
     if (this.screen === 'locker') {
-      drawLockerRoom(ctx, this.dancer, lookOf(this.rider.wardrobe));
+      drawLockerRoom(ctx, this.dancer, lookWith(this.rider.wardrobe, this.tryOn));
       return;
     }
     this.scene.draw(ctx);
@@ -870,6 +907,7 @@ export class App {
         alert: this.alert || this.resistance.fault,
         control: this.trainer?.canControl ?? false,
         slope: this.slopeOf(this.session),
+        kg: (this.riding?.rider ?? this.rider).riderKg,
         pointer: this.pointer,
         ghost: this.ghost
           ? { ...ghostGap(this.ghost, this.session.elapsed, this.session.distance), name: this.ghost.rider, watts: ghostAt(this.ghost, this.session.elapsed).power }

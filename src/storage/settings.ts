@@ -59,6 +59,8 @@ export interface Rider {
   ghosts: Record<string, GhostChoice>;
   /** Badge id to the time it was earned. */
   badges: Record<string, number>;
+  /** Glitter earned by riding; null until the rides so far have been counted. */
+  glitter: number | null;
   /** What has been won in the locker room, and what is worn. */
   wardrobe: Wardrobe;
 }
@@ -66,6 +68,7 @@ export interface Rider {
 export interface Arcade {
   dayNight: boolean;
   badges: boolean;
+  levels: boolean;
 }
 
 export interface Settings {
@@ -137,6 +140,7 @@ export function makeRider(id: string, name: string, from: Partial<Rider> = {}): 
       : [],
     ghosts: renameKeys(from.ghosts, newWorkoutId),
     badges: { ...from.badges },
+    glitter: typeof from.glitter === 'number' && from.glitter >= 0 ? from.glitter : null,
     wardrobe: parseWardrobe(from.wardrobe),
   };
 }
@@ -179,6 +183,7 @@ export function parseSettings(raw: unknown): Settings {
     arcade: {
       dayNight: data.arcade?.dayNight ?? false,
       badges: data.arcade?.badges ?? false,
+      levels: data.arcade?.levels ?? true,
     },
   };
 }

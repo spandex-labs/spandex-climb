@@ -406,3 +406,15 @@ body:has(.screen.wide) .sound-corner canvas { width: 22px; height: 18px; }
   .planner-form, .planner-preview { overflow: visible; }
   .planner-session .profile { display: none; }
 }
+
+.level { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.level b { color: var(--sun); }
+.level-bar { height: 10px; border: 2px solid var(--cyan, #14d9c4); background: #140a2e; }
+.level-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--hot) 0 6px, #ff7ac6 6px 8px); }
+.menu .level { position: fixed; top: 10px; left: 10px; width: min(250px, 20vw); background: rgba(20, 10, 46, 0.85); padding: 6px 10px 8px; font-size: 11px; }
+@media (max-width: 900px) { .menu .level { display: none; } }
+.level-panel { border: 2px solid var(--line); background: var(--panel); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.level-panel.risen { border-color: var(--sun); }
+.level-slot:empty { display: none; }
+.test-card { border-left: 4px solid var(--line); padding: 2px 0 4px 12px; display: flex; flex-direction: column; gap: 6px; }
+.test-card p { margin: 0; }

@@ -10,7 +10,9 @@ import type { Ride } from '../../workout/types';
 import { powerChart, zoneChart } from '../charts';
 import { button, el } from '../dom';
 import { ftpCoach } from '../ftpCoach';
+import type { Glitter } from '../../workout/levels';
 import { intervalsUpload } from '../intervalsPanel';
+import { levelPanel } from '../levelPanel';
 import { ridePicturePanel } from '../ridePicturePanel';
 import { stravaPanel } from '../stravaPanel';
 import { frame } from './frame';
@@ -20,6 +22,8 @@ export interface ResultsData {
   /** Present after an FTP test; result is null when the test was too short. */
   test: { result: FtpResult | null; label: string; applied: boolean } | null;
   back: 'title' | 'history';
+  /** What the ride did for the rider's level, once worked out. */
+  level?: { before: number; earned: Glitter; prizes: string[] };
 }
 
 export function resultsScreen(app: App): HTMLElement {
@@ -75,6 +79,7 @@ export function resultsScreen(app: App): HTMLElement {
       ? el('div', { class: 'row' }, el('h2', {}, `WON: ${prize.name} (${SLOT_NAMES[prize.slot]})`), button('LOCKER ROOM', () => app.go('locker'), 'primary'))
       : null,
     testPanel,
+    el('div', { class: 'level-slot' }, data.level ? levelPanel(data.level.before, data.level.earned, data.level.prizes) : null),
     data.back === 'title' && !test ? ftpCoach(app, app.settings.riders.find((x) => x.id === ride.riderId) ?? app.rider) : null,
     el(
       'div',

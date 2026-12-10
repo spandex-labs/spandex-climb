@@ -14,18 +14,18 @@ function colours(item: Item): string[] {
 
 export function lockerScreen(app: App): HTMLElement {
   const wardrobe = app.rider.wardrobe;
+  app.tryOn = {};
   const rows = SLOTS.map((slot) => row(slot));
 
   function row(slot: Slot) {
     const name = el('strong', {});
     const swatch = el('span', { class: 'swatch' });
     const show = () => {
-      const item = wornItem(wardrobe, slot);
-      const choices = owned(wardrobe, slot);
-      name.textContent = choices.length ? item.name : 'Ride to win';
-      name.classList.toggle('to-win', !choices.length);
-      // With nothing else won, the arrows still lead back to the one thing taken off.
-      previous.disabled = next.disabled = !choices.length || (choices.length < 2 && item.id === choices[0].id);
+      const tried = (ITEMS[slot] as Item[]).find((i) => i.id === app.tryOn[slot]);
+      const item: Item = tried ?? wornItem(wardrobe, slot);
+      name.textContent = tried ? `🔒 ${item.name}` : item.name;
+      name.title = tried ? 'Only to look at: one finished ride wins one thing, drawn by lot.' : '';
+      name.classList.toggle('to-win', !!tried);
       if (remove) remove.disabled = item.id === BARE[slot]!.id;
       swatch.replaceChildren(...colours(item).map((c) => {
         const chip = el('i', {});
@@ -34,12 +34,18 @@ export function lockerScreen(app: App): HTMLElement {
       }));
     };
     const step = (by: number) => {
-      const choices = owned(wardrobe, slot);
-      let at = choices.findIndex((i) => i.id === wornItem(wardrobe, slot).id);
+      // The rider's own things first, then what there is to win, to look at.
+      const mine = owned(wardrobe, slot);
+      const choices = [...mine, ...(ITEMS[slot] as Item[]).filter((i) => !mine.includes(i))];
+      let at = choices.findIndex((i) => i.id === (app.tryOn[slot] ?? wornItem(wardrobe, slot).id));
       // Coming from "taken off", which is not in the row: start at the matching end.
       if (at < 0) at = by > 0 ? -1 : 0;
-      wardrobe.worn[slot] = choices[(at + by + choices.length) % choices.length].id;
-      app.persist();
+      const item = choices[(at + by + choices.length) % choices.length];
+      if (mine.includes(item)) {
+        delete app.tryOn[slot];
+        wardrobe.worn[slot] = item.id;
+        app.persist();
+      } else app.tryOn[slot] = item.id;
       show();
     };
     const previous = button('◀', () => step(-1), 'small');
@@ -48,6 +54,7 @@ export function lockerScreen(app: App): HTMLElement {
     next.setAttribute('aria-label', `Next ${SLOT_NAMES[slot]}`);
     const remove = BARE[slot]
       ? button('✕', () => {
+          delete app.tryOn[slot];
           wardrobe.worn[slot] = BARE[slot]!.id;
           app.persist();
           show();
@@ -74,11 +81,12 @@ export function lockerScreen(app: App): HTMLElement {
     app,
     'LOCKER ROOM',
     'title',
-    el('p', { class: 'status' }, `${won} of ${PRIZES.length} won. One per finished ride.`),
+    el('p', { class: 'status' }, `${won} of ${PRIZES.length} won: one per finished ride and level. Flip on to see what else there is.`),
     latest ? el('p', {}, `Latest: ${latest.name}`) : null,
     UNLOCK_ALL ? el('p', { class: 'warning' }, 'Demo: everything is unlocked.') : null,
     ...rows.map((r) => r.node),
     button('SURPRISE ME', () => {
+      app.tryOn = {};
       surprise(wardrobe);
       app.persist();
       rows.forEach((r) => r.show());

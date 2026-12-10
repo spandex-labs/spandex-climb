@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { Dancer, MOVES } from '../src/game/dancer';
-import { BARE, completed, ITEMS, lookOf, owned, parseWardrobe, PRIZES, SLOTS, surprise, winItem, wornItem, type Wardrobe } from '../src/game/wardrobe';
+import { BARE, completed, ITEMS, lookOf, lookWith, owned, parseWardrobe, PRIZES, SLOTS, surprise, winItem, wornItem, type Wardrobe } from '../src/game/wardrobe';
 import { parseSettings } from '../src/storage/settings';
 
 const empty = (): Wardrobe => ({ won: [], worn: {} });
 
 describe('locker room', () => {
+  it('has something to wear in every slot from the start, but puts nothing on unasked', () => {
+    for (const slot of SLOTS) expect(owned(empty(), slot, false).length).toBeGreaterThan(0);
+    expect(wornItem(empty(), 'glasses', false)).toBe(BARE.glasses);
+    expect(lookWith(empty(), { glasses: ITEMS.glasses[5].id }).glasses).toBe(ITEMS.glasses[5].look);
+  });
+
   it('wins one new item at a time until there is nothing left', () => {
     const wardrobe = empty();
     const names = PRIZES.map(() => winItem(wardrobe)!.id);
@@ -14,8 +20,8 @@ describe('locker room', () => {
     expect(new Set(PRIZES.map((p) => p.id)).size).toBe(PRIZES.length);
   });
 
-  it('has 256 things to win, no two alike in a slot', () => {
-    expect(PRIZES).toHaveLength(256);
+  it('has 251 things to win, no two alike in a slot', () => {
+    expect(PRIZES).toHaveLength(251);
     for (const slot of SLOTS) {
       expect(new Set(ITEMS[slot].map((i) => i.id)).size).toBe(ITEMS[slot].length);
       expect(new Set(ITEMS[slot].map((i) => JSON.stringify(i.look))).size).toBe(ITEMS[slot].length);
@@ -31,7 +37,7 @@ describe('locker room', () => {
   it('offers only what was won, or everything for the demo', () => {
     const wardrobe = empty();
     for (const slot of ['jersey', 'shorts', 'socks', 'shoes'] as const) expect(owned(wardrobe, slot, false)).toHaveLength(3);
-    for (const slot of ['warmers', 'arms', 'gloves', 'head', 'glasses'] as const) expect(owned(wardrobe, slot, false)).toHaveLength(0);
+    for (const slot of ['warmers', 'arms', 'gloves', 'head', 'glasses'] as const) expect(owned(wardrobe, slot, false)).toEqual([ITEMS[slot][0]]);
     expect(SLOTS.slice(0, 4)).toEqual(['jersey', 'shorts', 'socks', 'shoes']);
     wardrobe.won.push(ITEMS.jersey[3].id);
     expect(owned(wardrobe, 'jersey', false).map((i) => i.id)).toEqual(ITEMS.jersey.slice(0, 4).map((i) => i.id));
@@ -40,7 +46,7 @@ describe('locker room', () => {
     expect(wornItem(wardrobe, 'jersey', false)).toBe(ITEMS.jersey[0]);
     expect(wornItem(wardrobe, 'gloves', false)).toBe(BARE.gloves);
     surprise(wardrobe, () => 0, false);
-    expect(wardrobe.worn.gloves).toBe(ITEMS.gloves[2].id);
+    expect(wardrobe.worn.gloves).toBe(ITEMS.gloves[0].id);
     expect(owned(wardrobe, 'jersey', true)).toHaveLength(ITEMS.jersey.length);
   });
 

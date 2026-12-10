@@ -5,7 +5,7 @@ import { DEFAULT_PHYSICS, stepSpeed, type PhysicsParams } from './game/physics';
 import { WorkoutEngine } from './workout/engine';
 import { climbAltitude, climbGrade, type Climb } from './workout/climbs';
 import { summarize } from './workout/metrics';
-import { FailureDetector, FTP20_SEGMENT, rampFtp, twentyMinuteFtp, type FtpResult, type TestKind } from './workout/rampTest';
+import { FailureDetector, isTestKind, rampFtp, TESTS, type FtpResult, type TestKind } from './workout/rampTest';
 import { Scorer, type Control } from './workout/scoring';
 import { buildTimeline } from './workout/segments';
 import type { Ride, Sample, Workout } from './workout/types';
@@ -106,7 +106,7 @@ export class RideSession {
   }
 
   get isTest(): boolean {
-    return this.config.mode === 'ramp' || this.config.mode === 'ftp20';
+    return isTestKind(this.config.mode);
   }
 
   /** ERG target in watts, or null when riding on slope. */
@@ -267,7 +267,7 @@ export class RideSession {
 
   get canSkip(): boolean {
     if (this.config.mode === 'ramp' || this.config.mode === 'free' || this.config.mode === 'climb') return false;
-    return !(this.config.mode === 'ftp20' && this.engine.index === FTP20_SEGMENT);
+    return !(isTestKind(this.config.mode) && TESTS[this.config.mode].efforts.includes(this.engine.index));
   }
 
   skip(): void {
@@ -300,8 +300,7 @@ export class RideSession {
 
   ftpResult(): FtpResult | null {
     if (this.config.mode === 'ramp') return rampFtp(this.samples.map((s) => s.power));
-    if (this.config.mode === 'ftp20') return twentyMinuteFtp(this.samples);
-    return null;
+    return isTestKind(this.config.mode) ? TESTS[this.config.mode].result(this.samples) : null;
   }
 
   toRide(): Ride {

@@ -449,7 +449,7 @@ export class Antics {
   }
 
   /** Whatever is level with the rider or nearer, flying litter and speech. */
-  drawFront(ctx: Ctx, riderX: number, project: Project): void {
+  drawFront(ctx: Ctx, riderX: number, project: Project, menu = false): void {
     this.drawRoadside(ctx, riderX, project, (z) => z <= ABREAST + 0.3);
 
     for (const f of this.flying) {
@@ -458,8 +458,9 @@ export class Antics {
 
     const say = this.current ? ROUTINES[this.current][Math.max(0, this.step)]?.say : undefined;
     if (say) {
-      const x = Math.max(60, Math.min(W - 60, riderX + this.side * 62));
-      drawText(ctx, say, x, 104, { align: 'center', color: '#ffe14d' });
+      // On the menu the name of the game is up there, so beside the rider instead.
+      const x = Math.max(60, Math.min(W - 60, riderX + this.side * (menu ? 78 : 62)));
+      drawText(ctx, say, x, menu ? 140 : 104, { align: 'center', color: '#ffe14d' });
     }
   }
 

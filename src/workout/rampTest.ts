@@ -1,8 +1,8 @@
-/** The two built-in FTP tests: ramp and 20 minute. */
+/** The built-in FTP tests. */
 import { bestAverage, mean } from './metrics';
 import type { Block, Sample, Workout } from './types';
 
-export type TestKind = 'ramp' | 'ftp20';
+export type TestKind = 'ramp' | 'ftp20' | 'ftp8' | 'ftp60' | 'cp';
 
 export const RAMP_STEP_WATTS = 20;
 export const RAMP_STEP_SECONDS = 60;
@@ -99,3 +99,118 @@ export function twentyMinuteFtp(samples: Pick<Sample, 'power' | 'segment'>[]): F
   const avg = mean(effort);
   return { ftp: Math.round(avg * 0.95), basis: avg };
 }
+
+const warmUp: Block[] = [
+  { type: 'warmup', duration: 600, from: 0.4, to: 0.75 },
+  { type: 'steady', duration: 60, power: 1 },
+  { type: 'steady', duration: 240, power: 0.5 },
+];
+const coolDown: Block = { type: 'cooldown', duration: 600, from: 0.5, to: 0.35 };
+
+/** A self-paced effort, with a word at the start, halfway and near the end. */
+const effort = (minutes: number): Block => ({
+  type: 'freeride',
+  duration: minutes * 60,
+  textEvents: [
+    { offset: 0, message: `Go! All you can hold for ${minutes} minutes`, duration: 15 },
+    { offset: minutes * 30, message: 'Halfway. Stay on it' },
+    { offset: minutes * 60 - 45, message: 'Nearly there. Empty the tank' },
+  ],
+});
+
+/** Average power of one whole segment; null unless all of it was ridden. */
+function segmentPower(samples: Pick<Sample, 'power' | 'segment'>[], segment: number, seconds: number): number | null {
+  const power = samples.filter((s) => s.segment === segment).map((s) => s.power);
+  // One second of slack for sample boundaries.
+  return power.length < seconds - 1 ? null : mean(power);
+}
+
+/** 90 % of the better of two 8 minute efforts. One is enough if the second was cut short. */
+export function eightMinuteFtp(samples: Pick<Sample, 'power' | 'segment'>[]): FtpResult | null {
+  const both = [segmentPower(samples, 3, 480), segmentPower(samples, 5, 480)].filter((p) => p !== null);
+  if (!both.length) return null;
+  const best = Math.max(...both);
+  return { ftp: Math.round(best * 0.9), basis: best };
+}
+
+/** The average of a whole hour, as it is. */
+export function hourFtp(samples: Pick<Sample, 'power' | 'segment'>[]): FtpResult | null {
+  const avg = segmentPower(samples, 3, 3600);
+  return avg === null ? null : { ftp: Math.round(avg), basis: avg };
+}
+
+/**
+ * Critical power from 3 and 12 minutes: the power at which the work done in both, less the same
+ * store above it, agrees. Null if the short effort was not clearly the harder one.
+ */
+export function criticalFtp(samples: Pick<Sample, 'power' | 'segment'>[]): FtpResult | null {
+  const short = segmentPower(samples, 3, 180);
+  const long = segmentPower(samples, 5, 720);
+  if (short === null || long === null || short <= long * 1.03) return null;
+  const cp = (long * 720 - short * 180) / (720 - 180);
+  return cp > 0 ? { ftp: Math.round(cp), basis: cp } : null;
+}
+
+export interface Test {
+  name: string;
+  minutes: number;
+  /** Who it suits, and what it is like. */
+  text: string;
+  /** What the result rests on, for the results screen. */
+  label: string;
+  workout: () => Workout;
+  /** Segments that cannot be skipped. */
+  efforts: number[];
+  result: (samples: Sample[]) => FtpResult | null;
+}
+
+/** Every test but the ramp, which is ridden and ended in its own way. */
+export const TESTS: Record<Exclude<TestKind, 'ramp'>, Test> = {
+  ftp20: {
+    name: '20 minute test',
+    minutes: 45,
+    text: 'The classic. Pace 20 minutes as hard as you can hold. Best if you have ridden long efforts before. FTP = 95 % of the average.',
+    label: '95 % of the 20 minute average',
+    workout: ftp20Workout,
+    efforts: [FTP20_SEGMENT],
+    result: twentyMinuteFtp,
+  },
+  ftp8: {
+    name: '2 x 8 minute test',
+    minutes: 51,
+    text: 'Two shorter efforts with 10 minutes between, so one badly paced start is not the end of it. FTP = 90 % of the better average.',
+    label: '90 % of the better 8 minutes',
+    workout: () => ({
+      id: 'test-ftp8', name: 'FTP 2 x 8 minute test', description: 'Two efforts of 8 minutes as hard as you can hold. ERG is off for both.',
+      blocks: [...structuredClone(warmUp), effort(8), { type: 'steady', duration: 600, power: 0.5 }, effort(8), { ...coolDown }],
+    }),
+    efforts: [3, 5],
+    result: eightMinuteFtp,
+  },
+  cp: {
+    name: '3 + 12 minute test',
+    minutes: 70,
+    text: 'A 3 minute and a 12 minute effort with a long rest between. The two together separate what you can hold from your short-term reserve. The result tends to lie a little above the 20 minute test. Best for experienced riders.',
+    label: 'Critical power from 3 and 12 minutes',
+    workout: () => ({
+      id: 'test-cp', name: 'FTP 3 + 12 minute test', description: 'Efforts of 3 and 12 minutes, each as hard as you can hold. ERG is off for both.',
+      blocks: [...structuredClone(warmUp), effort(3), { type: 'steady', duration: 1800, power: 0.45 }, effort(12), { ...coolDown }],
+    }),
+    efforts: [3, 5],
+    result: criticalFtp,
+  },
+  ftp60: {
+    name: '60 minute test',
+    minutes: 85,
+    text: 'The real thing: one full hour as hard as you can hold. No formula, but a very hard hour alone. FTP = the average.',
+    label: 'The 60 minute average',
+    workout: () => ({
+      id: 'test-ftp60', name: 'FTP 60 minute test', description: 'One hour as hard as you can hold. ERG is off for it.',
+      blocks: [...structuredClone(warmUp), effort(60), { ...coolDown }],
+    }),
+    efforts: [3],
+    result: hourFtp,
+  },
+};
+
+export const isTestKind = (mode: string): mode is TestKind => mode === 'ramp' || mode in TESTS;

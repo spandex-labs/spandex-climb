@@ -1,9 +1,14 @@
+import { buildTimeline } from '../src/workout/segments';
 import { describe, expect, it } from 'vitest';
 import { RideSession } from '../src/ride';
 import { bestAverage } from '../src/workout/metrics';
 import {
   FailureDetector,
+  criticalFtp,
+  eightMinuteFtp,
   ftp20Workout,
+  hourFtp,
+  TESTS,
   rampFtp,
   rampStartWatts,
   rampWorkout,
@@ -136,5 +141,38 @@ describe('ride session', () => {
     session.skip();
     session.setSlope(3);
     expect(session.command()).toEqual({ type: 'sim', grade: 3 });
+  });
+});
+
+describe('the other FTP tests', () => {
+  const make = (powers: Record<number, [number, number]>) =>
+    Object.entries(powers).flatMap(([segment, [seconds, power]]) => Array.from({ length: seconds }, () => ({ segment: Number(segment), power })));
+
+  it('take 90 % of the better 8 minutes', () => {
+    expect(eightMinuteFtp(make({ 3: [480, 260], 4: [600, 100], 5: [480, 280] }))).toEqual({ ftp: 252, basis: 280 });
+    expect(eightMinuteFtp(make({ 3: [480, 260], 5: [200, 400] }))).toEqual({ ftp: 234, basis: 260 });
+    expect(eightMinuteFtp(make({ 3: [300, 260] }))).toBeNull();
+  });
+
+  it('take a whole hour as it is', () => {
+    expect(hourFtp(make({ 3: [3600, 231] }))).toEqual({ ftp: 231, basis: 231 });
+    expect(hourFtp(make({ 3: [3000, 231] }))).toBeNull();
+  });
+
+  it('find critical power from two efforts', () => {
+    // 250 W plus 18 kJ above it.
+    expect(criticalFtp(make({ 3: [180, 350], 5: [720, 275] }))!.ftp).toBe(250);
+    expect(criticalFtp(make({ 3: [180, 270], 5: [720, 275] }))).toBeNull();
+    expect(criticalFtp(make({ 3: [180, 350] }))).toBeNull();
+  });
+
+  it('have their efforts where the results look for them', () => {
+    for (const [mode, test] of Object.entries(TESTS)) {
+      const { segments, total } = buildTimeline(test.workout());
+      expect(segments.flatMap((g, i) => (g.from === null ? [i] : [])), mode).toEqual(test.efforts);
+      expect(Math.abs(total / 60 - test.minutes), mode).toBeLessThanOrEqual(1);
+      const session = new RideSession({ workout: test.workout(), mode: mode as 'ftp8', ftp: 250, mass: 83, crr: 0.004 });
+      expect(session.isTest).toBe(true);
+    }
   });
 });

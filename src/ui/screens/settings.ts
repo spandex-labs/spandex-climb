@@ -174,6 +174,7 @@ export function settingsScreen(app: App): HTMLElement {
       { class: 'form' },
       arcade('Day and night', 'dayNight'),
       arcade('Badges', 'badges'),
+      arcade('Levels', 'levels'),
     ),
     el('h2', {}, `Connections for ${rider.name}`),
     el('h3', {}, 'Strava'),

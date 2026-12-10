@@ -80,12 +80,12 @@ function graph(ctx: Ctx, x: number, y: number, w: number, h: number, slope: Slop
   rect(ctx, px(0) - 1, py(slope.now) - 1, 3, 3, '#ffffff');
 }
 
-/** On the right: below what comes next, and clear of the profile in the middle. */
-export const SLOPE_PANEL = { x: 353, y: 62, w: 124, h: 52 };
+/** On the right: right below what comes next, and as wide. */
+export const SLOPE_PANEL = { x: 379, y: 46, w: 98, h: 52 };
 
 export function drawSlope(ctx: Ctx, slope: Slope): void {
   const { x, y, w } = SLOPE_PANEL;
   sign(ctx, x + 29, y + 3, slope.now);
   drawText(ctx, `${slope.now.toFixed(1)}%`, x + w - 4, y + 5, { align: 'right', color: gradeColor(slope.now) });
-  graph(ctx, x + 60, y + 18, w - 65, 28, slope);
+  graph(ctx, x + 59, y + 18, w - 63, 28, slope);
 }

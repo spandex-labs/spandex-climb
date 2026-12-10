@@ -175,10 +175,14 @@ Chosen on the ride screen; the last choice is remembered per rider.
 
 ### Extras
 
-Both are off until you switch them on under **SETTINGS**.
+Switch these on or off under **SETTINGS**. Levels are on to begin with, the others off.
 
 - **Day and night** over the length of the ride, with city lights after dark.
 - **Badges**, shown under **HISTORY**.
+- **Levels.** Every ride of five minutes or more earns glitter: one for each minute (at most 180), one
+  for every two Load Points (at most 75), and 25 extra on your first three riding days of a week.
+  Glitter makes levels, and every new level wins something for the locker room. Turning up often
+  counts for more than going hard.
 
 The results show how much of the ride you were on target, and what you won for the locker room. The
 item is saved with the ride, so history and the ride picture show it too.
@@ -220,7 +224,8 @@ leg warmers, arm warmers, headgear, sunglasses and bikes, all in eighties style.
 on under **LOCKER ROOM**, where the rider dances to the music in the changing room; click for another
 move. A ride counts when you finish it, ride at least 80 % of a workout, or free-ride for 10 minutes.
 Each rider profile has its own locker.
-Everybody starts with three jerseys, shorts, socks and shoes and one bike; the rest has to be won.
+Everybody starts with three jerseys, shorts, socks and shoes and one of everything else; the rest has
+to be won. The arrows also show what there is to win, marked 🔒, on the rider: to look at, not to wear.
 
 To show everything without winning it, set `UNLOCK_ALL` to `true` in `src/config.ts`.
 
@@ -302,6 +307,9 @@ map. Best times are kept per profile.
   FTP = 75 % of the best 1-minute average.
 - **20 minute:** warm up, then 20 self-paced minutes. FTP = 95 % of the average. Ending
   early gives no result.
+
+- **2 x 8 minutes:** FTP = 90 % of the better average. **3 + 12 minutes:** critical power from both
+  efforts. **60 minutes:** FTP = the average of the hour. Or type in an FTP you know.
 
 A test result is saved as your FTP by itself; **KEEP THE OLD FTP** undoes it. A ramp you end by
 hand in the first 6 minutes is not saved.

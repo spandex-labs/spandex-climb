@@ -58,6 +58,8 @@ export class SceneRenderer {
   /** What the rider is wearing and riding. */
   look: Look = DEFAULT_LOOK;
   readonly antics = new Antics();
+  /** Behind the main menu, where the name of the game covers the sky. */
+  private menu = false;
   readonly runners = new Runners();
   readonly weather = new Weather();
   /** The rider is drawn here first when there is mud to throw over them. */
@@ -165,6 +167,7 @@ export class SceneRenderer {
     this.phase = (this.phase + (cadence / 60) * Math.PI * 2 * dt) % (Math.PI * 2);
     this.standing = cadence > 20 && nextStanding(this.standing, input.ftpFraction);
     // Nobody takes a hand off the bars while sprinting.
+    this.menu = !!input.showcase;
     this.antics.update(dt, !!input.antics && !cheering && !this.standing, { grade: input.grade, showcase: !!input.showcase });
     this.runners.update(dt, !this.inside && (this.scenery.busy?.(this.distance) ?? false), input.speed);
     // Right-hand side through right-handers, left through left; over to the verge for a bottle.
@@ -345,7 +348,7 @@ export class SceneRenderer {
     if (this.scenery.wet !== undefined && !this.inside) drawSpray(ctx, riderX, RIDER_Y, this.weather.wet, this.speed, time);
     drawOthers(ctx, this.others, across, project, time, false, mud);
     this.runners.draw(ctx, across, project, time, false);
-    this.antics.drawFront(ctx, riderX, project);
+    this.antics.drawFront(ctx, riderX, project, this.menu);
     // Streaks off the shoulders while being towed.
     if (this.antics.boost > 0.25) {
       for (let i = 0; i < 6; i++) {
