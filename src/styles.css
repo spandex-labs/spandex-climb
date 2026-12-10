@@ -383,3 +383,26 @@ body:has(.screen.wide) .sound-corner canvas { width: 22px; height: 18px; }
 @media (max-width: 640px) {
   .scene-picker { top: 8px; bottom: auto; left: 8px; right: auto; width: min(290px, calc(100vw - 96px)); }
 }
+
+/* The plan maker: answers on the left, the plan on the right. */
+.screen.planner-screen { container-type: inline-size; }
+.planner-safety { font-size: 12px; color: var(--dim); border-left: 4px solid var(--sun); padding-left: 10px; }
+.screen > .planner { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
+.planner-form, .planner-preview { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow: auto; padding: 0 8px 6px 0; cursor: default; }
+.planner-form > *, .planner-preview > * { flex-shrink: 0; }
+.planner-form h3 { margin-top: 10px; }
+.planner-form .field select, .planner-form .field input { width: 150px; }
+.planner-form .status { font-size: 12px; }
+.planner-kind { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; }
+.planner-kind span, .planner-kind small { display: block; }
+.planner-kind small, .planner-day small { color: var(--dim); font-size: 11px; }
+.planner-day { display: grid; grid-template-columns: 34px 150px 1fr; gap: 8px; align-items: center; }
+.planner-day select { width: 100%; min-width: 0; font-size: 12px; }
+.planner-session .profile { width: 90px; flex: none; }
+.planner-weekday { width: 34px; flex: none; }
+.week h3 .status { text-transform: none; }
+@container (max-width: 820px) {
+  .screen > .planner { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .planner-form, .planner-preview { overflow: visible; }
+  .planner-session .profile { display: none; }
+}

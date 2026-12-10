@@ -122,3 +122,15 @@ export function suggestFromPower(rides: Ride[], ftp: number, ftpDate: number, no
   }
   return best && best.ftp >= ftp * (1 + COACH_MARGIN) ? best : null;
 }
+
+/** What a rider has been doing lately, for a plan to start from. Null without a ride in four weeks. */
+export function recentTraining(rides: Pick<Ride, 'startTime' | 'summary'>[], now: number): { load: number; longest: number } | null {
+  const lately = rides.filter((r) => r.startTime > now - 28 * DAY && r.startTime <= now);
+  if (!lately.length) return null;
+  const days = trainingLoad(rides.filter((r) => r.startTime <= now), now);
+  return {
+    // Whichever says more: the running average starts from zero at the first ride.
+    load: Math.round(Math.max(days[days.length - 1].ctl * 7, lately.reduce((n, r) => n + r.summary.tss, 0) / 4)),
+    longest: Math.round(Math.max(...lately.map((r) => r.summary.duration)) / 60),
+  };
+}

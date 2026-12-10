@@ -1,10 +1,13 @@
 /** Training plans: a list of weeks, each a list of sessions to ride in order. */
 import { cooldown, intervals, overUnders, ramp, steady, warmup, workout } from './library';
+import type { PlanRequest, WeekKind } from './planner';
 import type { Block, Workout } from './types';
 
 export interface Week {
   title: string;
   sessions: Workout[];
+  /** Full, light or taper week; only in plans made by the plan maker. */
+  kind?: WeekKind;
 }
 
 export interface Plan {
@@ -16,6 +19,14 @@ export interface Plan {
   weeks: Week[];
   /** Made by a rider. Its sessions can be moved around, so progress follows the session. */
   custom?: boolean;
+  /** What the plan maker was asked for. */
+  recipe?: PlanRequest;
+  /** The Monday of the first week, "YYYY-MM-DD". */
+  start?: string;
+  /** Weekday of a session by its id, 0 = Monday. Sessions without one are spread out. */
+  days?: Record<string, number>;
+  /** When a change was last suggested and answered, "YYYY-MM-DD". */
+  asked?: string;
 }
 
 type Session = [name: string, note: string, blocks: Block[]];

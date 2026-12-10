@@ -39,7 +39,8 @@ function repeats(room: number, on: number, onPercent: number, off: number, offPe
   return [intervals(Math.max(1, Math.min(most, Math.floor(room / (on + off) + 1e-9))), on, onPercent, off, offPercent, cadence)];
 }
 
-function build(design: Design, minutes: number): Workout {
+/** A design at any length from 30 minutes. */
+export function stretch(design: Design, minutes: number): Workout {
   const [up, down] = minutes <= 30 ? [6, 4] : minutes <= 45 ? [8, 5] : minutes <= 60 ? [10, 6] : [12, 8];
   const room = minutes - up - down;
   const main = design.main(room);
@@ -140,7 +141,7 @@ export const DESIGNS: Design[] = [
 ];
 
 /** Every length of a design, shortest first. */
-const VARIANTS = new Map(DESIGNS.map((d) => [d, d.lengths.map((m) => build(d, m))]));
+const VARIANTS = new Map(DESIGNS.map((d) => [d, d.lengths.map((m) => stretch(d, m))]));
 export const variants = (design: Design): Workout[] => VARIANTS.get(design)!;
 
 /** The design a workout is one length of, if any. */

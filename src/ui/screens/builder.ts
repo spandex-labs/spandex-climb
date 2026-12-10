@@ -288,6 +288,12 @@ export function builderScreen(app: App): HTMLElement {
   };
   const save = async (): Promise<boolean> => {
     if (!valid()) return false;
+    // A session of a plan that is still being made.
+    if (app.planner?.editing?.id === draft.id) {
+      app.planner.swaps.set(app.planner.editing.slot, structuredClone(draft));
+      app.draftDirty = false;
+      return true;
+    }
     // A session of your own plan is saved back into the plan.
     if (planWith(draft.id)) {
       if (!updateSession(draft)) {
@@ -428,6 +434,7 @@ export function builderScreen(app: App): HTMLElement {
       { class: 'row' },
       button('SAVE', async () => {
         if (await save()) {
+          if (app.planner?.editing?.id === draft.id) return app.go('planner');
           const plan = planWith(draft.id);
           const day = app.scheduleDay;
           app.toast(plan ? `Saved into "${plan.name}"` : `Saved "${draft.name}"${day ? ` for ${day}` : ''}`);
@@ -456,7 +463,7 @@ export function builderScreen(app: App): HTMLElement {
     app,
     'BUILDER',
     // Back to the plan when editing one of its sessions.
-    app.scheduleDay ? 'calendar' : planWith(draft.id) ? 'plans' : 'title',
+    app.planner?.editing?.id === draft.id ? 'planner' : app.scheduleDay ? 'calendar' : planWith(draft.id) ? 'plans' : 'title',
     body,
   );
   view.classList.add('wide', 'builder');

@@ -1,11 +1,14 @@
 import type { App } from '../../app';
-import { allPlans, newPlan, savePlan } from '../../storage/plans';
+import { allPlans, newPlan, savePlan, startFrom } from '../../storage/plans';
+import { dateKey, planStart } from '../../workout/calendar';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import { nextSession, sessionKey, type Plan } from '../../workout/plans';
 import { buildTimeline } from '../../workout/segments';
 import { button, el } from '../dom';
+import { planAdvice } from '../planAdvice';
 import { profileCanvas } from '../profile';
 import { frame } from './frame';
+import { plannerState } from './planner';
 import { deleteButton, planEditor } from './planEditor';
 
 export function plansScreen(app: App): HTMLElement {
@@ -59,6 +62,12 @@ export function plansScreen(app: App): HTMLElement {
         show(plan, true);
         return false;
       }
+      // Made for an earlier start: it begins now, and still ends at its event.
+      const begun = startFrom(plan, planStart(dateKey(new Date())));
+      if (begun !== plan) {
+        Object.assign(plan, begun);
+        savePlan(plan);
+      }
       rider.plan = { id: plan.id, done: [] };
       app.persist();
       return true;
@@ -77,6 +86,12 @@ export function plansScreen(app: App): HTMLElement {
             if (follow()) show(plan);
           }, 'primary'),
       active && next ? button('RIDE NEXT SESSION', () => app.startPlanSession(plan.id, next), 'primary') : null,
+      plan.recipe
+        ? button('REMAKE', () => {
+            app.planner = plannerState(rider.id, plan.recipe);
+            app.go('planner');
+          })
+        : null,
       plan.custom ? button('EDIT PLAN', () => edit(plan)) : button('MAKE MY OWN COPY', () => create(plan)),
       plan.custom
         ? deleteButton(app, plan, () => {
@@ -156,7 +171,8 @@ export function plansScreen(app: App): HTMLElement {
     const plans = allPlans();
     list.replaceChildren(
       el('h3', {}, 'My plans'),
-      button('+ NEW PLAN', () => create(), 'primary'),
+      button('+ NEW PLAN', () => app.go('planner'), 'primary'),
+      button('+ EMPTY PLAN', () => create()),
       ...group('', plans.filter((p) => p.custom)).slice(1),
       ...group('Plans', plans.filter((p) => !p.custom && p.weeks.length > 1)),
       ...group('Single weeks', plans.filter((p) => !p.custom && p.weeks.length === 1)),
@@ -172,9 +188,9 @@ export function plansScreen(app: App): HTMLElement {
     'div',
     { class: 'row' },
     button('CALENDAR', () => app.go('calendar'), 'primary'),
-    el('span', { class: 'status' }, 'The plan you follow is laid out there day by day.'),
+    el('span', { class: 'status' }, 'The plan you follow is laid out there day by day. + NEW PLAN makes one around your goal, your week and your recent rides.'),
   );
-  const view = frame(app, 'TRAINING PLANS', 'title', calendar, el('div', { class: 'columns fill' }, list, detail));
+  const view = frame(app, 'TRAINING PLANS', 'title', calendar, planAdvice(app, () => app.go('plans')), el('div', { class: 'columns fill' }, list, detail));
   view.classList.add('wide');
   view.dataset.drag = 'title';
   return view;

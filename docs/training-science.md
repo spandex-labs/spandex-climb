@@ -85,8 +85,8 @@ Percentages are of FTP.
 
 ## Missed rides
 
-- One or two missed rides: carry on. Do not squeeze them in later. *(Convention)*
-- About a week missed: offer to repeat the last week at a lower load.
+- One missed ride, or a few spread out: carry on. Do not squeeze them in later. *(Convention)*
+- At least two, and half or more of a week's rides, missed: offer to go on at a lower load.
 - Two weeks or more: offer to restart from the current load. A review found aerobic
   capacity often falls within four weeks off, by very different amounts [25]. *(Good)*
 - Back from illness: the app does not judge this. Ask a doctor if unsure.

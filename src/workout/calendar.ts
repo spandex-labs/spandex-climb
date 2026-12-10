@@ -66,8 +66,8 @@ export function syncPlan(entries: CalendarEntry[], plan: Plan | null, today: str
   if (!plan) return kept;
   const placed = new Map(kept.filter((e) => e.planKey).map((e) => [e.planKey!, e]));
   // Anchor new sessions to where the plan already is, else start it fresh.
-  let monday = planStart(today);
-  for (let w = 0; w < plan.weeks.length; w++) {
+  let monday = plan.start ?? planStart(today);
+  for (let w = 0; w < plan.weeks.length && !plan.start; w++) {
     const known = plan.weeks[w].sessions.map((_, s) => placed.get(sessionKey(plan, w, s))).find(Boolean);
     if (known) {
       monday = addDays(known.date, -weekday(known.date) - 7 * w);
@@ -80,7 +80,7 @@ export function syncPlan(entries: CalendarEntry[], plan: Plan | null, today: str
     week.sessions.forEach((_, s) => {
       const key = sessionKey(plan, w, s);
       if (placed.has(key)) return;
-      out.push({ id: `${prefix}${key}`, date: addDays(monday, w * 7 + days[s % days.length]), planKey: key });
+      out.push({ id: `${prefix}${key}`, date: addDays(monday, w * 7 + (plan.days?.[week.sessions[s].id] ?? days[s % days.length])), planKey: key });
     });
   });
   return out;

@@ -51,6 +51,7 @@ import { Dancer } from './game/dancer';
 import { drawLockerRoom } from './game/lockerRoom';
 import { completed, lookOf, winItem } from './game/wardrobe';
 import { settingsScreen } from './ui/screens/settings';
+import { plannerScreen, type PlannerState } from './ui/screens/planner';
 import { importFiles, setupScreen } from './ui/screens/setup';
 import { newLibraryState } from './ui/libraryPanel';
 import { testsScreen } from './ui/screens/tests';
@@ -71,6 +72,7 @@ const SCREENS = {
   results: resultsScreen,
   riders: ridersScreen,
   plans: plansScreen,
+  planner: plannerScreen,
   fitness: fitnessScreen,
   calendar: calendarScreen,
   start: startScreen,
@@ -114,6 +116,8 @@ export class App {
   draftDirty = false;
   /** Search and filters of the workout library in the builder. */
   readonly library = newLibraryState();
+  /** The plan being made. */
+  planner: PlannerState | null = null;
   results: ResultsData | null = null;
   /** Connection problem to show on screen. */
   alert = '';

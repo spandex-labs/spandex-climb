@@ -15,6 +15,7 @@ import { parseZwo } from '../../workout/zwo';
 import type { Ride, Workout } from '../../workout/types';
 import { button, el } from '../dom';
 import { intervalsSend } from '../intervalsPanel';
+import { planAdvice } from '../planAdvice';
 import { profileCanvas } from '../profile';
 import { frame } from './frame';
 
@@ -391,6 +392,7 @@ export function calendarScreen(app: App): HTMLElement {
       plan ? removePlan : null,
       intervalsAccount(rider.id) ? button('BROWSE INTERVALS.ICU CALENDAR', () => void browse(), 'small') : null,
     ),
+    planAdvice(app, () => app.go('calendar')),
     el('div', { class: 'calendar-layout' }, grid, day),
   );
   // Fills its window, so the tiles grow and shrink with it.
