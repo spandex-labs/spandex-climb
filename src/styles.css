@@ -457,7 +457,9 @@ body:has(.screen:not(.locker)) .sound-corner canvas { width: 22px; height: 18px;
 .level-badge:hover .level-more, .level-badge:focus-visible .level-more { display: flex; }
 .level-badge:focus-visible .level-number { color: var(--ink); }
 @media (max-width: 900px) { .menu > button.level-badge { display: none; } }
-.locker-page { display: flex; flex-direction: column; gap: inherit; }
+.locker-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }
+.locker-page > div { grid-area: 1 / 1; display: flex; flex-direction: column; gap: inherit; }
+.locker-page > .away { visibility: hidden; }
 .locker .badges { grid-template-columns: 1fr 1fr; }
 .locker .level, .locker .badge { font-size: inherit; }
 .level-panel { border: 2px solid var(--line); background: var(--panel); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }

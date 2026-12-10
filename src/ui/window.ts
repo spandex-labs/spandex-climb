@@ -112,7 +112,7 @@ const FOCUSABLE = 'button, a[href], input, textarea, select, [tabindex]';
 
 function candidates(root: ParentNode): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (n) => !(n as HTMLButtonElement).disabled && n.offsetParent !== null && n.tabIndex >= 0,
+    (n) => !(n as HTMLButtonElement).disabled && n.offsetParent !== null && n.tabIndex >= 0 && getComputedStyle(n).visibility !== 'hidden',
   );
 }
 

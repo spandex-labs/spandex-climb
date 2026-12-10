@@ -111,7 +111,9 @@ export function lockerScreen(app: App): HTMLElement {
       b.setAttribute('aria-pressed', String(app.lockerTab === id));
       return b;
     }));
-    page.replaceChildren(...(app.lockerTab === 'wear' ? wear() : achievements()).filter((x): x is HTMLElement => x !== null));
+    // Both lie on top of each other, so the window is the same size for either.
+    page.replaceChildren(...([['wear', wear], ['level', achievements]] as const).map(([id, parts]) =>
+      el('div', { class: app.lockerTab === id ? '' : 'away' }, ...parts())));
   };
   draw();
   const view = frame(app, 'LOCKER ROOM', 'title', tabs, page);
