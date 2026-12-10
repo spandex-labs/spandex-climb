@@ -1,3 +1,5 @@
+import type { CategoryId } from './classify';
+
 export interface TextEvent {
   /** Seconds from the start of the block. */
   offset: number;
@@ -32,6 +34,8 @@ export interface Workout {
   name: string;
   description: string;
   blocks: Block[];
+  /** The category the rider chose. Without one, it is worked out from the blocks. */
+  category?: CategoryId;
 }
 
 /** One 1 Hz record of a ride. */

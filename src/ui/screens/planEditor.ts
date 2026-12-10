@@ -3,11 +3,10 @@ import type { App } from '../../app';
 import { listWorkouts, saveWorkout } from '../../storage/db';
 import { deletePlan, planCopy, savePlan } from '../../storage/plans';
 import { emptyWorkout } from '../../workout/builder';
-import { LIBRARY } from '../../workout/library';
+import { GROUPS } from '../../workout/catalog';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import { PLANS, type Plan, type Week } from '../../workout/plans';
 import { buildTimeline } from '../../workout/segments';
-import { STARTERS } from '../../workout/starters';
 import type { Workout } from '../../workout/types';
 import { parseZwo } from '../../workout/zwo';
 import { button, el } from '../dom';
@@ -134,8 +133,7 @@ export function planEditor(app: App, plan: Plan, detail: HTMLElement, done: () =
   const picker = (week: Week) => {
     const groups = [
       { name: 'My workouts', workouts: saved },
-      { name: 'Starters', workouts: STARTERS },
-      ...LIBRARY,
+      ...GROUPS,
       // Sessions of the built-in plans, listed once each.
       {
         name: 'From the plans',

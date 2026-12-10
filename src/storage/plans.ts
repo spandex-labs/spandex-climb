@@ -1,6 +1,7 @@
 /** Plans you make yourself. Sessions are copies, so a plan never changes behind your back. */
 import { PLANS, type Plan } from '../workout/plans';
 import type { Workout } from '../workout/types';
+import { currentWorkout } from './workouts';
 
 const KEY = 'spandex-climb.plans';
 
@@ -18,7 +19,7 @@ export function parsePlans(raw: unknown): Plan[] {
       custom: true,
       weeks: p.weeks.map((w: Plan['weeks'][number]) => ({
         title: String(w?.title ?? ''),
-        sessions: (Array.isArray(w?.sessions) ? w.sessions : []).filter((s) => s && Array.isArray(s.blocks)),
+        sessions: (Array.isArray(w?.sessions) ? w.sessions : []).filter((s) => s && Array.isArray(s.blocks)).map(currentWorkout),
       })),
     }));
 }

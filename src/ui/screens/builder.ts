@@ -5,14 +5,14 @@ import { planWith, updateSession } from '../../storage/plans';
 import { download, safeFilename } from '../../storage/download';
 import { defaultBlock, emptyWorkout, moveBlock, moveTo, parseDuration } from '../../workout/builder';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
-import { LIBRARY } from '../../workout/library';
-import { STARTERS } from '../../workout/starters';
+import { CATEGORIES, categoryName, classify, type CategoryId } from '../../workout/classify';
 import type { Block, BlockType, Workout } from '../../workout/types';
 import { newId, writeZwo } from '../../workout/zwo';
 import { blockGraph } from '../blockGraph';
 import { generateWorkout, KINDS, MAX_MINUTES, MIN_MINUTES, type Kind } from '../../workout/generator';
 import { button, el } from '../dom';
 import { intervalsSend } from '../intervalsPanel';
+import { libraryPanel } from '../libraryPanel';
 import { frame } from './frame';
 
 const TYPES: [BlockType, string][] = [
@@ -31,8 +31,8 @@ export function builderScreen(app: App): HTMLElement {
   let selected = -1;
   const totals = el('p', { class: 'live' });
   const rows = el('div', { class: 'blocks' });
-  const library = el('select', { 'aria-label': 'Open a workout' });
   let saved: Workout[] = [];
+  const category = el('select', { 'aria-label': 'Category' });
 
   const select = (index: number) => {
     selected = index;
@@ -68,6 +68,16 @@ export function builderScreen(app: App): HTMLElement {
     graph.draw();
     const { duration, intensity, tss } = estimateWorkout(draft);
     totals.textContent = `TOTAL ${formatTime(duration)}   EFFORT FACTOR ${intensity.toFixed(2)}   EST. LOAD POINTS ${Math.round(tss)}`;
+    automatic.textContent = `${categoryName(classify(draft).category)} (auto)`;
+  };
+  const automatic = el('option', { value: '' });
+  category.append(automatic, ...CATEGORIES.map((c) => el('option', { value: c.id }, c.name)));
+  category.value = draft.category ?? '';
+  category.title = 'Worked out from the blocks, unless you choose one yourself';
+  category.onchange = () => {
+    if (category.value) draft.category = category.value as CategoryId;
+    else delete draft.category;
+    app.draftDirty = true;
   };
   /** The rider's own FTP, the same one as in Settings; every wattage here follows it. */
   const ftp = el('input', {
@@ -306,32 +316,21 @@ export function builderScreen(app: App): HTMLElement {
   };
 
   // Opening another workout over unsaved edits takes a second pick.
-  let discardArmed = '';
-  const open = (id: string) => {
+  let discardArmed: string | null = null;
+  const open = (source: Workout | null) => {
+    const id = source?.id ?? '';
     if (app.draftDirty && discardArmed !== id) {
       discardArmed = id;
-      library.value = '';
       app.toast('Unsaved changes. Pick it again to discard them.');
       return;
     }
-    const source = [...STARTERS, ...saved, ...LIBRARY.flatMap((g) => g.workouts)].find((w) => w.id === id);
-    app.draft = id === 'new' || !source ? emptyWorkout() : structuredClone(source);
+    app.draft = source ? structuredClone(source) : emptyWorkout();
     app.draftDirty = false;
+    // In a narrow window the library lies over the editor: out of the way once something is picked.
+    if (getComputedStyle(library.node).position === 'absolute') app.library.shown = null;
     app.go('builder');
   };
-  library.onchange = () => open(library.value);
-
-  const fillLibrary = () => {
-    const option = (w: Workout) => el('option', { value: w.id }, w.name);
-    library.replaceChildren(
-      el('option', { value: '' }, 'Open workout...'),
-      el('option', { value: 'new' }, '+ New workout'),
-      el('optgroup', { label: 'Saved' }, ...saved.map(option)),
-      el('optgroup', { label: 'Starters' }, ...STARTERS.map(option)),
-      ...LIBRARY.map((g) => el('optgroup', { label: g.name }, ...g.workouts.map(option))),
-    );
-    remove.hidden = !saved.some((w) => w.id === draft.id);
-  };
+  const library = libraryPanel(app, { open, changed: () => void reload().catch(failed) });
 
   // The generator replaces whatever is open, so unsaved edits take a second press.
   const kind = el('select', { 'aria-label': 'Kind of workout' }, ...KINDS.map((k) => el('option', { value: k.id }, k.name)));
@@ -371,20 +370,20 @@ export function builderScreen(app: App): HTMLElement {
   const reload = () =>
     listWorkouts().then((all) => {
       saved = all.sort((a, b) => a.name.localeCompare(b.name));
-      fillLibrary();
+      library.setSaved(saved);
+      remove.hidden = !saved.some((w) => w.id === draft.id);
     });
-  fillLibrary();
-  void reload().catch(() => app.toast('Saved workouts could not be loaded'));
+  const failed = () => app.toast('Saved workouts could not be loaded');
+  void reload().catch(failed);
 
   renderRows();
   preview();
 
-  const view = frame(
-    app,
-    'BUILDER',
-    // Back to the plan when editing one of its sessions.
-    app.scheduleDay ? 'calendar' : planWith(draft.id) ? 'plans' : 'title',
-    el('div', { class: 'row' }, library, name),
+  const toggle = button('LIBRARY', () => show(!body.classList.contains('open')), 'small');
+  const main = el(
+    'div',
+    { class: 'builder-main' },
+    el('div', { class: 'row' }, toggle, name, category),
     el('div', { class: 'row' }, el('span', { class: 'status' }, 'Or generate one:'), kind, length, generate),
     description,
     graph.node,
@@ -435,7 +434,28 @@ export function builderScreen(app: App): HTMLElement {
       remove,
     ),
   );
+  const body = el('div', { class: 'builder-body' }, library.node, main);
+  /** The library stands beside the editor in a wide window, and over it in a narrow one. */
+  const show = (open: boolean, byHand = true) => {
+    body.classList.toggle('open', open);
+    toggle.classList.toggle('on', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    if (byHand) app.library.shown = open;
+  };
+  const view = frame(
+    app,
+    'BUILDER',
+    // Back to the plan when editing one of its sessions.
+    app.scheduleDay ? 'calendar' : planWith(draft.id) ? 'plans' : 'title',
+    body,
+  );
   view.classList.add('wide', 'builder');
   view.dataset.drag = 'title';
+  // Its size is not known until it is on the page.
+  show(app.library.shown ?? true, false);
+  requestAnimationFrame(() => {
+    if (app.library.shown === null && view.isConnected && view.clientWidth < 1000) show(false, false);
+    graph.draw();
+  });
   return view;
 }

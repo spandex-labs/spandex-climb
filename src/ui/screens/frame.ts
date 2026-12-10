@@ -11,6 +11,7 @@ export function frame(app: App, title: string, back: ScreenName | null, ...child
     el('header', {}, textCanvas(title, 3, '#ffe14d'), back ? button('BACK', () => app.go(back), 'back') : null),
     ...children,
   );
-  makeWindow(node, title);
+  // The builder grew a library: a size remembered from before that is too narrow for it.
+  makeWindow(node, title === 'BUILDER' ? 'BUILDER WITH LIBRARY' : title);
   return node;
 }

@@ -1,6 +1,7 @@
 /** Minimal promise wrapper over IndexedDB for workouts and ride history. */
 import type { Ride, Workout } from '../workout/types';
 import { currentRide } from './legacyIds';
+import { currentWorkout } from './workouts';
 
 const NAME = 'spandex-climb';
 const VERSION = 1;
@@ -37,7 +38,7 @@ async function run<T>(store: Store, mode: IDBTransactionMode, op: (s: IDBObjectS
 
 export const saveWorkout = (w: Workout) => run('workouts', 'readwrite', (s) => s.put(w));
 export const deleteWorkout = (id: string) => run('workouts', 'readwrite', (s) => s.delete(id));
-export const listWorkouts = () => run<Workout[]>('workouts', 'readonly', (s) => s.getAll());
+export const listWorkouts = async (): Promise<Workout[]> => (await run<Workout[]>('workouts', 'readonly', (s) => s.getAll())).map(currentWorkout);
 
 export const saveRide = (r: Ride) => run('rides', 'readwrite', (s) => s.put(r));
 export const deleteRide = (id: string) => run('rides', 'readwrite', (s) => s.delete(id));

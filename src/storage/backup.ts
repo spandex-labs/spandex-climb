@@ -9,6 +9,7 @@ import type { Plan } from '../workout/plans';
 import { listRides, listWorkouts, saveRide, saveWorkout } from './db';
 import { loadImportedGhost, saveImportedGhost } from './ghosts';
 import { loadPlans, parsePlans, savePlans } from './plans';
+import { currentWorkout } from './workouts';
 import { loadSettings, parseSettings, saveSettings, type Settings } from './settings';
 
 const FORMAT = 'spandex-climb-backup';
@@ -71,7 +72,7 @@ export function parseBackup(text: string): Backup {
     settings: parseSettings(data.settings),
     plans: parsePlans(data.plans),
     ghosts,
-    workouts: (Array.isArray(data.workouts) ? data.workouts : []).filter(isWorkout),
+    workouts: (Array.isArray(data.workouts) ? data.workouts : []).filter(isWorkout).map(currentWorkout),
     rides: (Array.isArray(data.rides) ? data.rides : []).filter(isRide).map(tidy),
   };
 }

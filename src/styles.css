@@ -227,8 +227,8 @@ a.button:hover, a.button:focus-visible { background: #3a1f7a; border-color: var(
 .editor .hit { stroke: transparent; stroke-width: 14; }
 .editor .grip { fill: #ffffff; stroke: #140a2e; stroke-width: 1.5; }
 .editor .insert { fill: var(--hot); }
-.screen.builder > .blocks { flex: 2 1 0; min-height: 90px; overflow: auto; }
-.screen.builder > .blocks > * { flex-shrink: 0; }
+.builder-main > .blocks { flex: 2 1 0; min-height: 90px; overflow: auto; }
+.builder-main > .blocks > * { flex-shrink: 0; }
 .block { border: 2px solid transparent; }
 .block.movable { border-color: #5b3fb0; cursor: grab; }
 .block.movable.on { border-color: var(--sun); }
@@ -237,16 +237,43 @@ a.button:hover, a.button:focus-visible { background: #3a1f7a; border-color: var(
 
 .screen.builder { cursor: default; gap: 8px; }
 .screen.builder > header { cursor: grab; }
-.screen.builder > .status { font-size: 12px; }
+.builder-main > .status { font-size: 12px; }
 .screen.builder textarea { resize: none; }
 /* The window is as tall as what is in it, up to the screen, and the graph stays a sensible size. */
 .screen.builder.wide { height: auto; max-height: 94vh; }
-.screen.builder > .editor { flex: 1 1 clamp(220px, 34vh, 340px); min-height: 170px; max-height: 380px; }
-.screen.builder > .blocks { flex: 0 1 auto; min-height: 130px; max-height: 40vh; }
+.builder-main > .editor { flex: 1 1 clamp(220px, 34vh, 340px); min-height: 120px; max-height: 380px; }
+.builder-main > .blocks { flex: 0 1 auto; min-height: 90px; max-height: 40vh; }
 .screen.builder .block { padding: 4px 10px; }
 /* Same width for every field name, so the boxes line up from row to row. */
 .screen.builder .block label > span { width: 7ch; }
-.screen.builder { user-select: none; }
+.screen.builder { user-select: none; container-type: inline-size; }
+.screen > .builder-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 auto; min-height: 0; }
+.builder-body.open { grid-template-columns: 290px minmax(0, 1fr); }
+.builder-body:not(.open) > .library { display: none; }
+.builder-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow: auto; padding: 0 4px 4px 0; }
+.builder-main > * { flex-shrink: 0; }
+/* As tall as the editor next to it, however many workouts there are. */
+.library { position: relative; min-height: 0; }
+.library-inside { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; }
+.library-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.library-filters select { min-width: 0; width: 100%; font-size: 12px; }
+.library-list { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 6px 4px 0; cursor: default; }
+.library-list > * { flex-shrink: 0; }
+.library-list .group { text-align: left; }
+.library-list .group:disabled { opacity: 1; }
+.library-tile { background: var(--panel); border: 2px solid #5b3fb0; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+.library-tile.on { border-color: var(--sun); }
+.library-tile .pick { display: flex; flex-direction: column; gap: 3px; align-items: stretch; text-align: left; background: none; border: none; box-shadow: none; padding: 0; text-transform: none; letter-spacing: 0; }
+.library-tile .pick strong { color: var(--sun); }
+.library-tile .pick:hover strong, .library-tile .pick:focus-visible strong { text-decoration: underline; }
+.library-tile .pick span { font-size: 11px; color: var(--dim); }
+.library-tile .profile { height: 26px; }
+.library-tile .row { gap: 6px; }
+@container (max-width: 960px) {
+  .builder-body.open { grid-template-columns: minmax(0, 1fr); }
+  .library { position: absolute; z-index: 2; top: 40px; bottom: 0; left: 0; width: min(320px, 100%); background: var(--ink); border: 2px solid var(--line); box-shadow: 4px 4px 0 var(--hot); }
+  .library-inside { inset: 10px; }
+}
 .screen.builder input, .screen.builder textarea { user-select: text; }
 
 .scene-picker {

@@ -52,6 +52,7 @@ import { drawLockerRoom } from './game/lockerRoom';
 import { completed, lookOf, winItem } from './game/wardrobe';
 import { settingsScreen } from './ui/screens/settings';
 import { importFiles, setupScreen } from './ui/screens/setup';
+import { newLibraryState } from './ui/libraryPanel';
 import { testsScreen } from './ui/screens/tests';
 import { titleScreen } from './ui/screens/title';
 import { arrowFocus } from './ui/window';
@@ -111,6 +112,8 @@ export class App {
   /** Workout open in the builder; survives leaving the screen. */
   draft: Workout | null = null;
   draftDirty = false;
+  /** Search and filters of the workout library in the builder. */
+  readonly library = newLibraryState();
   results: ResultsData | null = null;
   /** Connection problem to show on screen. */
   alert = '';

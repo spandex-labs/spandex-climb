@@ -108,7 +108,8 @@ affiliated with Intervals.icu.
   Rows in the list can be dragged too. With the graph focused: ←→ pick, ↑↓ power, Shift+←→ length,
   Alt+←→ move, D duplicate, Delete remove. Text events in imported files are kept, but the builder
   cannot edit them.
-- A library of ready-made workouts is grouped by type on the ride screen and in the builder.
+- The library at the left of the builder holds every workout, yours included, sorted by kind. Search
+  and filter it, pick a length, open, copy or delete. You can put a workout under another kind.
 - **TRAINING PLANS** has multi-week plans (Dust Off, Engine Room, Overclock and more) and
   single weeks. A session is ticked off once you ride at least 80 % of it, or tick it yourself.
 - **Your own plans:** **+ NEW PLAN**, or **MAKE MY OWN COPY** of a built-in one. Add weeks, then

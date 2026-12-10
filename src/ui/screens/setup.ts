@@ -4,7 +4,7 @@ import { listWorkouts, saveWorkout } from '../../storage/db';
 import { loadImportedGhost, saveImportedGhost } from '../../storage/ghosts';
 import { parseGhost, type GhostChoice } from '../../workout/ghost';
 import { climbFor, climbStats, recordKey } from '../../workout/climbs';
-import { LIBRARY } from '../../workout/library';
+import { BUILT_IN, designOf, GROUPS, variants } from '../../workout/catalog';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import { buildTimeline } from '../../workout/segments';
 import { STARTERS } from '../../workout/starters';
@@ -92,14 +92,23 @@ export function setupScreen(app: App): HTMLElement {
 
   const select = (w: Workout) => {
     app.selected = w;
-    for (const item of list.querySelectorAll('button')) item.classList.toggle('on', item.dataset.id === w.id);
+    for (const item of list.querySelectorAll('button')) item.classList.toggle('on', item.dataset.id === (designOf(w.id)?.slug ?? w.id));
     const timeline = buildTimeline(w);
     const { tss, intensity } = estimateWorkout(w);
+    const design = designOf(w.id);
+    const lengths = design ? variants(design) : [];
     detail.replaceChildren(
       el('h2', {}, w.name),
       el('p', {}, w.description || 'No description.'),
       profileCanvas(timeline),
       el('p', { class: 'status' }, `${formatTime(timeline.total)}  ·  EFFORT FACTOR ${intensity.toFixed(2)}  ·  LOAD POINTS ${Math.round(tss)}  ·  FTP ${app.rider.ftp} W`),
+      lengths.length > 1
+        ? el('div', { class: 'row' }, el('span', { class: 'status' }, 'MINUTES'), ...lengths.map((o, i) => {
+            const b = button(String(design!.lengths[i]), () => select(o), 'small');
+            b.classList.toggle('on', o.id === w.id);
+            return b;
+          }))
+        : '',
       ghostPicker(app, w.id, w.name),
       el(
         'div',
@@ -118,20 +127,24 @@ export function setupScreen(app: App): HTMLElement {
     const groups = [
       { name: 'My workouts', workouts: [...saved].sort((a, b) => a.name.localeCompare(b.name)) },
       { name: 'Starters', workouts: STARTERS },
-      ...LIBRARY,
+      // One entry for each design; its other lengths are a press away.
+      ...GROUPS.map((g) => ({
+        name: g.name,
+        workouts: g.workouts.filter((w) => !STARTERS.includes(w) && (!designOf(w.id) || w.id.endsWith('-60') || variants(designOf(w.id)!).length === 1)),
+      })),
     ].filter((g) => g.workouts.length);
     list.replaceChildren(
       ...groups.flatMap((g) => [
         el('h3', {}, g.name),
         ...g.workouts.map((w) => {
-          const b = button(w.name, () => select(w));
-          b.dataset.id = w.id;
+          const b = button(designOf(w.id)?.name ?? w.name, () => select(w));
+          b.dataset.id = designOf(w.id)?.slug ?? w.id;
           return b;
         }),
       ]),
     );
     const all = groups.flatMap((g) => g.workouts);
-    select(all.find((w) => w.id === app.selected?.id) ?? all.find((w) => w.id === STARTERS[0].id)!);
+    select([...all, ...BUILT_IN].find((w) => w.id === app.selected?.id) ?? all.find((w) => w.id === STARTERS[0].id)!);
   };
   // Remember the choice before the starter-only list overwrites it.
   const remembered = app.selected;

@@ -7,12 +7,11 @@ import { addDays, dateKey, keyDate, moveEntry, monthGrid, syncPlan, type Calenda
 import { emptyWorkout } from '../../workout/builder';
 import { climbFor, CLIMBS } from '../../workout/climbs';
 import { generateWorkout, KINDS, type Kind } from '../../workout/generator';
-import { LIBRARY } from '../../workout/library';
+import { GROUPS } from '../../workout/catalog';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import { planSession } from '../../workout/plans';
 import { buildTimeline } from '../../workout/segments';
 import { parseZwo } from '../../workout/zwo';
-import { STARTERS } from '../../workout/starters';
 import type { Ride, Workout } from '../../workout/types';
 import { button, el } from '../dom';
 import { intervalsSend } from '../intervalsPanel';
@@ -40,8 +39,7 @@ export function calendarScreen(app: App): HTMLElement {
   const groups = () => [
     { name: 'Free ride and climbs', workouts: open },
     { name: 'My workouts', workouts: saved },
-    { name: 'Starters', workouts: STARTERS },
-    ...LIBRARY,
+    ...GROUPS,
   ].filter((g) => g.workouts.length);
   const byId = (id: string) => groups().flatMap((g) => g.workouts).find((w) => w.id === id) ?? null;
   const workoutFor = (entry: CalendarEntry): Workout | null =>
