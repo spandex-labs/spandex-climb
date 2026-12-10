@@ -99,12 +99,20 @@ export function planCopy(planId: string, workout: Workout, name = workout.name):
   return { ...structuredClone(workout), id: `plan-${planId}-${unique()}`, name };
 }
 
+/** The name, with a number if there is a plan called that already. */
+function freeName(name: string): string {
+  const taken = new Set(loadPlans().map((p) => p.name));
+  let n = 1;
+  while (taken.has(n > 1 ? `${name} ${n}` : name)) n++;
+  return n > 1 ? `${name} ${n}` : name;
+}
+
 /** A new plan: empty, or a copy of an existing one to change as you like. */
 export function newPlan(from?: Plan): Plan {
   const id = `my-${unique()}`;
   return {
     id,
-    name: from ? `${from.name} (my version)` : 'My plan',
+    name: from ? `${from.name} (my version)` : freeName('My plan'),
     summary: from?.summary ?? '',
     level: 'Your own plan',
     custom: true,
@@ -150,7 +158,7 @@ export function madePlan(recipe: PlanRequest): Plan {
   const goal = GOALS.find((g) => g.id === recipe.goal)!;
   return {
     id,
-    name: `${goal.name} plan`,
+    name: freeName(`${goal.name} plan`),
     summary: `${recipe.level}, ${recipe.days} rides a week${recipe.event ? `, for ${recipe.event}` : ''}.`,
     level: 'Your own plan',
     custom: true,

@@ -7,9 +7,9 @@ interface Box {
   height?: string;
 }
 
-const KEY = 'spandex-climb.windows';
+const KEY = 'spandex-climb.window';
 // Lists of songs are dragged around themselves, so they never take the window with them.
-const INTERACTIVE = 'button, a, input, textarea, select, label, .editor, .song-list, .song-name, [draggable="true"]';
+const INTERACTIVE = 'button, a, input, textarea, select, label, summary, .editor, .graph-holder, .song-list, .song-name, [draggable="true"]';
 
 function boxes(): Record<string, Box> {
   try {
@@ -52,10 +52,12 @@ export function makeWindow(node: HTMLElement, name: string): void {
     node.style.transform = 'none';
     node.style.width = saved.width ?? '';
     node.style.height = saved.height ?? '';
-    // Once it is on screen and has a size: pull it up if the bottom would hang below the browser window.
+    // Once it is on screen and has a size: pull it back in if it would hang over the edge of the browser window.
     requestAnimationFrame(() => {
-      const over = node.getBoundingClientRect().bottom - innerHeight;
-      if (node.isConnected && over > 0) node.style.top = `${Math.max(0, parseFloat(node.style.top) - over - 6)}px`;
+      if (!node.isConnected) return;
+      const r = node.getBoundingClientRect();
+      if (r.bottom > innerHeight) node.style.top = `${Math.max(0, innerHeight - r.height - 6)}px`;
+      if (r.right > innerWidth) node.style.left = `${Math.max(0, innerWidth - r.width - 6)}px`;
     });
   }
 

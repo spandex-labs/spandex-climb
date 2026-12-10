@@ -112,13 +112,11 @@ affiliated with Intervals.icu.
   and filter it, pick a length, open, copy or delete. You can put a workout under another kind.
 - **TRAINING PLANS** has multi-week plans (Dust Off, Engine Room, Overclock and more) and
   single weeks. A session is ticked off once you ride at least 80 % of it, or tick it yourself.
-- **+ NEW PLAN** opens the plan maker. Give it a goal, an event date if there is one, your time and
-  experience, and it lays out a whole plan from your recent rides: which training goes on which day
-  and why, a careful rise in load, easy weeks, rest days and a taper. Every answer redraws the plan;
-  any workout can be swapped or edited before you save. **REMAKE** starts a new one from the same
-  answers. When you miss rides or your fitness moves, the app offers to adjust the weeks to come; it
+- **MAKE ME A PLAN** asks three short questions (your goal, you, your time) and lays out a whole plan from your recent rides: which training goes on which day
+  and why, a careful rise in load, easy weeks, rest days and a taper before an event. Any workout and
+  any day can be changed before you save. **MAKE A NEW ONE LIKE IT** starts again from the same answers. When you miss rides or your fitness moves, the app offers to adjust the weeks to come; it
   never does so unasked. The rules are in `docs/training-science.md`.
-- **Your own plans:** **+ EMPTY PLAN**, or **MAKE MY OWN COPY** of a built-in one. Add weeks, then
+- **Your own plans:** **BUILD MY OWN** for an empty one, or **MAKE MY OWN COPY** of a built-in one. Add weeks, then
   fill them from the workout list, by uploading or dropping `.zwo` files, or with **NEW WORKOUT**
   (opens the builder; SAVE writes back into the plan). Drag sessions to reorder, also between
   weeks. Own plans are shared by all riders; each rider has their own progress. They are kept in
@@ -275,12 +273,23 @@ The **list-and-note button** in the top corner opens **MUSIC**, where you make p
 Every finished ride gets a pixel-art picture (1080×1080 and 1200×630): the scenery, you at your
 hardest effort, the power profile and the numbers. It is on the results screen and in history.
 
+### History
+
+- **RIDES**: search, filter and sort; **ANALYSE** opens a ride; **TABLE (.CSV)** saves the list.
+- **A ride:** a graph to point at and drag across, every interval with what you held, best efforts
+  against your earlier ones, heart drift, watts per heartbeat, and the same workout ridden before.
+- **TRENDS**: totals against the time before, how hard you ride, watts per heartbeat and heart drift.
+- **POWER**: your best power for every duration, critical power, W/kg and a rough VO2max.
+- **RECORDS**: your power records and biggest rides.
+
+How each figure is worked out, and how far to trust it, is in `docs/ride-analysis.md`.
+
 ### Menus and windows
 
 - Arrow keys move between buttons, Enter presses, **Esc** closes (the first Esc leaves a text field).
   The control you are on turns yellow with a pink glow.
 - Drag a window by any empty part to move it (the builder only by its title bar), drag its lower
-  right corner to resize, double-click the title to reset. Clicking outside closes it.
+  right corner to resize, double-click the title to reset. All menu windows share one place and size. Clicking outside closes it.
 
 ### Riders
 

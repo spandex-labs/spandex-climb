@@ -14,7 +14,7 @@ export function startScreen(app: App): HTMLElement {
     void app.useMockTrainer().then(() => app.go('title'));
   }, 'primary');
 
-  return frame(
+  const view = frame(
     app,
     'WELCOME',
     null,
@@ -43,4 +43,6 @@ export function startScreen(app: App): HTMLElement {
       }),
     ),
   );
+  view.classList.add('compact');
+  return view;
 }

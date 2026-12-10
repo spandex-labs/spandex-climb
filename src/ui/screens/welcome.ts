@@ -25,7 +25,7 @@ export function welcomeScreen(app: App): HTMLElement {
     app.go('title');
   };
 
-  return frame(
+  const view = frame(
     app,
     'STRAVA',
     'title',
@@ -40,4 +40,6 @@ export function welcomeScreen(app: App): HTMLElement {
     status,
     el('div', { class: 'row' }, button('SAVE', () => void save(), 'primary'), button('NOT NOW', () => app.go('title'))),
   );
+  view.classList.add('compact');
+  return view;
 }

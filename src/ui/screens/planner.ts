@@ -1,4 +1,4 @@
-/** The plan maker: answers on the left, and the plan they make on the right, redrawn at every change. */
+/** The plan maker: three short questions, then the plan they make. */
 import type { App } from '../../app';
 import { drawText } from '../../game/font';
 import { makeSprite, rect } from '../../game/pixel';
@@ -11,8 +11,8 @@ import { CATEGORIES, categoryName, categoryOf, type CategoryId } from '../../wor
 import { recentTraining } from '../../workout/fitness';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import {
-  GOALS, isHard, makePlan, maxDays, MAX_HOURS, MAX_WEEKS, MIN_DAYS, MIN_HOURS, MIN_REST, offered, planNotes, RAMP, startFor, steepWeeks,
-  weekCount, weekTemplate, WHY, type Goal, type PlanRequest, type WeekKind,
+  GOALS, isHard, makePlan, maxDays, MIN_DAYS, offered, planNotes, startFor, steepWeeks,
+  weekCount, weekTemplate, WHY, type PlanRequest, type WeekKind,
 } from '../../workout/planner';
 import type { Plan } from '../../workout/plans';
 import { buildTimeline } from '../../workout/segments';
@@ -37,6 +37,10 @@ export interface PlannerState {
   /** Begun from an earlier plan's answers, which the history should not overrule. */
   remade: boolean;
   scroll: number;
+  step: number;
+  /** Weeks unfolded in the preview, and whether the fine-tuning is. */
+  open: Set<number>;
+  tuning: boolean;
 }
 
 /** A fresh start, or the answers an earlier plan was made from. */
@@ -47,7 +51,7 @@ export const plannerState = (riderId: string, from?: PlanRequest): PlannerState 
     load: null, longest: null, without: [], template: {},
     ...(from ? { ...structuredClone(from), event: from.event && from.event > dateKey(new Date()) ? from.event : null, start: planStart(dateKey(new Date())) } : {}),
   },
-  name: '', swaps: new Map(), editing: null, looked: false, remade: !!from, scroll: 0,
+  name: '', swaps: new Map(), editing: null, looked: false, remade: !!from, scroll: 0, step: from ? 3 : 0, open: new Set([0]), tuning: false,
 });
 
 const loadOf = (w: Workout) => estimateWorkout(w).tss;
@@ -80,8 +84,9 @@ export function plannerScreen(app: App): HTMLElement {
   state.editing = null;
   const today = dateKey(new Date());
   const monday = planStart(today);
-  const form = el('div', { class: 'planner-form' });
-  const preview = el('div', { class: 'planner-preview', onscroll: () => (state.scroll = preview.scrollTop) });
+  const steps = el('div', { class: 'planner-steps' });
+  const page = el('div', { class: 'planner-page', onscroll: () => (state.scroll = page.scrollTop) });
+  const foot = el('div', { class: 'planner-foot' });
   let saved: Workout[] = [];
 
   /** What stops a plan from being made, if anything. */
@@ -113,7 +118,6 @@ export function plannerScreen(app: App): HTMLElement {
     draw();
   };
 
-  const field = (label: string, control: HTMLElement) => el('label', { class: 'field' }, label, control);
   const choose = <T extends string>(label: string, value: T, options: [T, string][], pick: (v: T) => void) => {
     const select = el('select', { 'aria-label': label }, ...options.map(([v, name]) => el('option', { value: v }, name)));
     select.value = value;
@@ -129,51 +133,82 @@ export function plannerScreen(app: App): HTMLElement {
     return input;
   };
 
-  const drawForm = () => {
+  /** A choice as a card: a name and a line about it. */
+  const card = (name: string, text: string, on: boolean, pick: () => void) => {
+    const b = el('button', { type: 'button', class: on ? 'pick on' : 'pick', onclick: pick, 'aria-label': name }, el('strong', {}, name), text ? el('span', {}, text) : null);
+    b.setAttribute('aria-pressed', String(on));
+    return b;
+  };
+  /** A row of short choices; one that is not possible is greyed out. */
+  const chips = (values: number[], value: number, unit: string, pick: (v: number) => void, possible: (v: number) => boolean = () => true) =>
+    el('div', { class: 'row picks', role: 'group' }, ...[...new Set([...values, value])].sort((a, b) => a - b).map((v) => {
+      const b = card(String(v), unit, v === value, () => pick(v));
+      b.setAttribute('aria-label', `${v} ${unit}`);
+      b.disabled = !possible(v);
+      return b;
+    }));
+
+  const goalPage = (): HTMLElement[] => {
     const r = state.request;
     const date = el('input', { type: 'date', value: r.event ?? '', min: addDays(today, 1), 'aria-label': 'Event date' });
     date.onchange = () => set({ event: isDateKey(date.value) ? date.value : null });
-    const template = weekTemplate(r, 'build', 4);
-    const slots = new Map(template.map((s) => [s.day, s]));
-    const wanted = Object.keys(r.template).length > 0;
-    form.replaceChildren(
-      el('h3', {}, '1. Your goal'),
-      field('Goal', choose('Goal', r.goal, GOALS.map((g): [Goal, string] => [g.id, g.name]), (goal) => set({ goal, without: [], template: {} }))),
-      el('p', { class: 'status' }, GOALS.find((g) => g.id === r.goal)!.blurb),
-      field('Event date, if any', date),
-      r.event
-        ? el('div', { class: 'row' }, button('NO EVENT', () => set({ event: null }), 'small'), el('span', { class: 'status' }, `${weekCount(r)} weeks, from ${keyDate(r.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`))
-        : field('Weeks', number('Weeks', r.weeks, 1, MAX_WEEKS, 1, (weeks) => set({ weeks: Math.round(weeks) }))),
+    return [
+      el('h2', {}, 'What are you training for?'),
+      el('div', { class: 'picks-grid' }, ...GOALS.map((g) => card(g.name, g.blurb, g.id === r.goal, () => set({ goal: g.id, without: [], template: {} })))),
+      el('h2', {}, 'For how long?'),
+      r.event ? el('p', { class: 'status' }, 'Up to your event.') : chips([4, 8, 12, 16], r.weeks, 'weeks', (weeks) => set({ weeks })),
+      el('div', { class: 'row' }, el('label', { class: 'field' }, 'Or until a date', date), r.event ? button('NO DATE', () => set({ event: null }), 'small') : null),
+    ];
+  };
 
-      el('h3', {}, '2. Your time'),
-      field('Rides a week', number('Rides a week', r.days, MIN_DAYS, maxDays(r.level), 1, (days) => set({ days, template: {} }))),
-      field('Hours a week', number('Hours a week', r.hours, MIN_HOURS, MAX_HOURS, 0.5, (hours) => set({ hours }))),
-
-      el('h3', {}, '3. You'),
-      field('Experience', choose('Experience', r.level, LEVELS.map((l): [Level, string] => [l, l]), (level) => set({ level, template: {} }))),
-      field('FTP in watts', number('FTP in watts', app.rider.ftp, 50, 600, 1, (ftp) => {
-        setFtp(app.rider, ftp, 'manual');
-        app.persist();
-        draw();
-      })),
-      el('div', { class: 'row' }, button('DO THE FTP TEST FIRST', () => {
-        app.toast('Your answers are kept. Come back through TRAINING PLANS, + NEW PLAN.');
-        app.go('tests');
-      }, 'small')),
+  const youPage = (): HTMLElement[] => {
+    const r = state.request;
+    const about: Record<Level, string> = {
+      Beginner: 'New to training, or coming back after a break.',
+      Intermediate: 'Riding regularly for some months.',
+      Advanced: 'Training seriously for years.',
+    };
+    return [
+      el('h2', {}, 'How much have you trained?'),
+      el('div', { class: 'picks-grid' }, ...LEVELS.map((l) => card(l, about[l], l === r.level, () => set({ level: l, template: {} })))),
       el('p', { class: 'status' }, state.looked
-        ? r.load === null ? 'No rides in the last four weeks, so the plan starts carefully.' : `Lately about ${Math.round(r.load)} Load Points a week. The plan starts from there.`
+        ? r.load === null ? 'There are no rides in the last four weeks, so the plan will start carefully.' : `Your rides lately come to about ${Math.round(r.load)} Load Points a week. The plan will start from there.`
         : 'Looking at your rides...'),
+      el('h2', {}, 'Your FTP'),
+      el('div', { class: 'row' },
+        number('FTP in watts', app.rider.ftp, 50, 600, 1, (ftp) => {
+          setFtp(app.rider, ftp, 'manual');
+          app.persist();
+          draw();
+        }),
+        el('span', {}, 'watts'),
+        button('NOT SURE? TAKE A TEST', () => {
+          app.toast('Your answers are kept. Come back through TRAINING PLANS.');
+          app.go('tests');
+        }, 'small')),
+      el('p', { class: 'planner-safety' }, 'Not medical advice. If you are new to hard exercise, or have a heart or other condition, ask a doctor first. Stop if you feel chest pain, faint or unusually breathless. Everyone responds differently, so no plan can promise a result.'),
+    ];
+  };
 
-      el('h3', {}, '4. Kinds of training'),
-      el('p', { class: 'status' }, 'These suit you and your goal. Untick what you would rather not do.'),
-      ...offered(r).map((c) => {
-        const fixed = c === 'endurance';
-        const tick = el('input', { type: 'checkbox', checked: !r.without.includes(c), disabled: fixed, 'aria-label': categoryName(c) });
-        tick.onchange = () => set({ without: tick.checked ? r.without.filter((x) => x !== c) : [...r.without, c] });
-        return el('label', { class: 'planner-kind' }, tick, el('span', {}, el('strong', {}, categoryName(c)), el('small', {}, WHY[c])));
-      }),
+  const timePage = (): HTMLElement[] => {
+    const r = state.request;
+    const days = Array.from({ length: maxDays(r.level) - MIN_DAYS + 1 }, (_, i) => MIN_DAYS + i);
+    return [
+      el('h2', {}, 'How many days a week can you ride?'),
+      chips(days, r.days, 'days', (d) => set({ days: d, hours: Math.max(r.hours, d / 2), template: {} })),
+      el('h2', {}, 'How many hours in all?'),
+      chips([2, 3, 4, 5, 6, 8, 10, 12, 15], r.hours, 'hours', (hours) => set({ hours }), (h) => h >= r.days / 2),
+      el('p', { class: 'status' }, 'The most you have in a full week. The plan may stay below it, and easy weeks always do.'),
+    ];
+  };
 
-      el('h3', {}, '5. Your week'),
+  const tuning = (): HTMLElement => {
+    const r = state.request;
+    const slots = new Map(weekTemplate(r, 'build', 4).map((s) => [s.day, s]));
+    const box = el(
+      'details',
+      { class: 'planner-tune', open: state.tuning },
+      el('summary', {}, 'Change my week: which days, what kind of riding'),
       el('p', { class: 'status' }, 'A typical building week. Change any day.'),
       ...DAYS.map((name, day) => {
         const slot = slots.get(day);
@@ -190,8 +225,16 @@ export function plannerScreen(app: App): HTMLElement {
           : why;
         return el('div', { class: 'planner-day' }, el('span', {}, name.slice(0, 3)), pick, el('small', {}, note));
       }),
-      wanted ? el('div', { class: 'row' }, button('BACK TO THE PROPOSAL', () => set({ template: {} }), 'small')) : '',
+      Object.keys(r.template).length ? el('div', { class: 'row' }, button('BACK TO THE PROPOSAL', () => set({ template: {} }), 'small')) : null,
+      el('p', { class: 'status' }, 'Kinds of riding that suit you. Untick what you would rather not do.'),
+      el('div', { class: 'planner-kinds' }, ...offered(r).map((c) => {
+        const tick = el('input', { type: 'checkbox', checked: !r.without.includes(c), disabled: c === 'endurance', 'aria-label': categoryName(c) });
+        tick.onchange = () => set({ without: tick.checked ? r.without.filter((x) => x !== c) : [...r.without, c] });
+        return el('label', { class: 'planner-kind' }, tick, el('span', {}, el('strong', {}, categoryName(c)), el('small', {}, WHY[c])));
+      })),
     );
+    box.addEventListener('toggle', () => (state.tuning = box.open));
+    return box;
   };
 
   /** Which plan this would replace needs a second press. */
@@ -218,47 +261,49 @@ export function plannerScreen(app: App): HTMLElement {
     app.toast(follow ? `"${plan.name}" is on your calendar` : `Saved "${plan.name}"`);
   };
 
-  const drawPreview = () => {
+  const planPage = (): HTMLElement[] => {
     const r = state.request;
     const stop = problem();
-    if (stop) {
-      preview.replaceChildren(el('p', { class: 'warning' }, stop));
-      return;
-    }
+    if (stop) return [el('p', { class: 'warning' }, stop)];
     const plan = make();
     const made = makePlan(r);
     const weeks = plan.weeks.map((w) => ({ kind: w.kind, load: w.sessions.reduce((n, s) => n + loadOf(s), 0) }));
     const steep = steepWeeks(weeks, r.level);
     const name = el('input', { type: 'text', class: 'grow', maxLength: 60, value: plan.name, 'aria-label': 'Plan name', oninput: () => (state.name = name.value) });
-    /** Reads the name as it is when pressed. */
-    const final = () => ({ ...plan, name: state.name.trim() || plan.name });
+    const time = plan.weeks.map((w) => w.sessions.reduce((n, s) => n + estimateWorkout(s).duration, 0));
 
     const row = (w: number, session: Workout): HTMLElement => {
       const day = plan.days![session.id];
       const slot = `${w}:${day}`;
       const { duration, tss } = estimateWorkout(session);
-      const swapBox = el('div', { class: 'row' });
-      const swap = button('SWAP', () => {
-        if (swapBox.childNodes.length) return swapBox.replaceChildren();
+      const tools = el('div', { class: 'row' });
+      const change = button('CHANGE', () => {
+        if (tools.childNodes.length) return tools.replaceChildren();
         const mine = categoryOf(session);
         // Workouts of the same kind come first.
         const groups = [...GROUPS.filter((g) => g.name === categoryName(mine)), { name: 'My workouts', workouts: saved }, ...GROUPS.filter((g) => g.name !== categoryName(mine))];
         const all = groups.flatMap((g) => g.workouts);
-        const select = choose('Swap for', '', [['', 'Swap for...']], (id) => {
+        const select = choose('Swap for', '', [['', 'Swap for another...']], (id) => {
           const workout = all.find((x) => x.id === id);
           if (!workout) return;
           state.swaps.set(slot, workout);
-          drawPreview();
+          draw();
         });
         select.append(...groups.filter((g) => g.workouts.length).map((g) => el('optgroup', { label: g.name }, ...g.workouts.map((x) => el('option', { value: x.id }, `${x.name} (${Math.round(estimateWorkout(x).duration / 60)} min)`)))));
-        swapBox.replaceChildren(select);
+        tools.replaceChildren(
+          select,
+          button('EDIT THIS ONE', () => {
+            app.draft = structuredClone(session);
+            app.draftDirty = false;
+            state.editing = { slot, id: session.id };
+            app.go('builder');
+          }, 'small'),
+          ...(state.swaps.has(slot) ? [button('UNDO', () => {
+            state.swaps.delete(slot);
+            draw();
+          }, 'small')] : []),
+        );
         select.focus();
-      }, 'small');
-      const edit = button('EDIT', () => {
-        app.draft = structuredClone(session);
-        app.draftDirty = false;
-        state.editing = { slot, id: session.id };
-        app.go('builder');
       }, 'small');
       return el(
         'div',
@@ -267,53 +312,72 @@ export function plannerScreen(app: App): HTMLElement {
         el('div', { class: 'grow' },
           el('div', {}, session.name, state.swaps.has(slot) ? ' ✎' : ''),
           el('div', { class: 'status' }, `${categoryName(categoryOf(session))}  ·  ${formatTime(duration)}  ·  Load ${Math.round(tss)}`),
-          swapBox),
+          tools),
         profileCanvas(buildTimeline(session), 90, 22),
-        state.swaps.has(slot) ? button('UNDO', () => {
-          state.swaps.delete(slot);
-          drawPreview();
-        }, 'small') : null,
-        swap,
-        edit,
+        change,
       );
     };
 
-    const keep = preview.scrollTop || state.scroll;
-    preview.replaceChildren(
-      el('div', { class: 'row' }, name, button('START THIS PLAN', () => store(final(), true), 'primary'), button('SAVE ONLY', () => store(final(), false))),
-      el('p', { class: 'status' }, `${weeks.length} weeks. Full weeks rise by at most ${Math.round(RAMP[r.level] * 100)} %, with ${MIN_REST[r.level] === 1 ? 'a rest day' : 'two rest days'} or more every week.`),
+    return [
+      el('h2', {}, 'Here is your plan'),
+      el('p', {}, `${weeks.length} weeks, ${r.days} rides a week, starting ${keyDate(r.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. It builds up gently, with easy weeks and rest days in between.`),
       ...planNotes(r, made).map((n) => el('p', { class: 'status' }, n)),
       loadChart(weeks),
-      el('p', { class: 'status legend' }, 'Load Points a week:', ...(['full', 'easy', 'taper'] as const).filter((k) => weeks.some((w) => w.kind === k)).map((k) => {
-        const b = el('b', {}, k);
+      el('p', { class: 'status legend' }, 'How hard each week is:', ...(['full', 'easy', 'taper'] as const).filter((k) => weeks.some((w) => w.kind === k)).map((k) => {
+        const b = el('b', {}, { full: 'training week', easy: 'easy week', taper: 'fresh for the day' }[k]);
         b.style.color = COLORS[k];
         return b;
       })),
       ...(steep.length ? [el('p', { class: 'warning' }, `After your changes, week ${steep.map((w) => w + 1).join(', ')} rises faster than this plan aims for. That is your choice, but consider a smaller step.`)] : []),
-      ...plan.weeks.map((week, w) =>
-        el(
-          'section',
-          { class: 'week' },
-          el('h3', {}, `Week ${w + 1}: ${week.title}`, el('span', { class: 'status' }, `  Load ${Math.round(weeks[w].load)}  ·  ${formatTime(week.sessions.reduce((n, s) => n + estimateWorkout(s).duration, 0))}`)),
-          ...(week.sessions.length ? week.sessions.map((s) => row(w, s)) : [el('p', { class: 'status' }, 'Nothing but rest before the event.')]),
-        ),
-      ),
-    );
-    preview.scrollTop = keep;
+      tuning(),
+      ...plan.weeks.map((week, w) => {
+        const box = el(
+          'details',
+          { class: 'week', open: state.open.has(w) },
+          el('summary', {}, `Week ${w + 1}: ${week.title}`, el('span', { class: 'status' }, `  ${week.sessions.length} ride${week.sessions.length === 1 ? '' : 's'}, ${formatTime(time[w])}`)),
+          ...(week.sessions.length ? week.sessions.map((session) => row(w, session)) : [el('p', { class: 'status' }, 'Nothing but rest before the event.')]),
+        );
+        box.addEventListener('toggle', () => (box.open ? state.open.add(w) : state.open.delete(w)));
+        return box;
+      }),
+      el('label', { class: 'field' }, 'Name', name),
+    ];
+  };
+
+  const STEPS = [
+    { name: 'Goal', page: goalPage }, { name: 'You', page: youPage }, { name: 'Time', page: timePage }, { name: 'Your plan', page: planPage },
+  ];
+  const goTo = (step: number) => {
+    state.step = step;
+    state.scroll = page.scrollTop = 0;
+    draw();
   };
 
   const draw = () => {
     armed = false;
-    const top = form.scrollTop;
-    const focused = form.contains(document.activeElement) ? document.activeElement!.getAttribute('aria-label') : null;
-    drawForm();
-    form.scrollTop = top;
+    const top = state.scroll;
+    const focused = page.contains(document.activeElement) ? document.activeElement!.getAttribute('aria-label') : null;
+    const last = state.step === STEPS.length - 1;
+    steps.replaceChildren(...STEPS.map((x, i) => {
+      const b = button(`${i + 1} ${x.name}`, () => goTo(i), i === state.step ? 'on' : '');
+      if (i === state.step) b.setAttribute('aria-current', 'step');
+      return b;
+    }));
+    page.replaceChildren(...STEPS[state.step].page());
+    page.scrollTop = state.scroll = top;
     // Rebuilt under the rider's hands: put the keyboard back where it was.
-    if (focused) form.querySelector<HTMLElement>(`[aria-label="${CSS.escape(focused)}"]`)?.focus();
-    drawPreview();
+    if (focused) page.querySelector<HTMLElement>(`[aria-label="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    const ready = !problem();
+    const start = button('START THIS PLAN', () => store(make(), true), 'primary');
+    const keep = button('SAVE FOR LATER', () => store(make(), false));
+    start.disabled = keep.disabled = !ready;
+    foot.replaceChildren(
+      state.step ? button('◀ PREVIOUS', () => goTo(state.step - 1)) : el('span', {}),
+      last ? el('div', { class: 'row' }, keep, start) : button('NEXT ▶', () => goTo(state.step + 1), 'primary'),
+    );
   };
   draw();
-  requestAnimationFrame(() => (preview.scrollTop = state.scroll));
+  requestAnimationFrame(() => (page.scrollTop = state.scroll));
 
   void listWorkouts().then((all) => (saved = all.sort((a, b) => a.name.localeCompare(b.name))), () => undefined);
   if (!state.looked) {
@@ -329,21 +393,14 @@ export function plannerScreen(app: App): HTMLElement {
           ...(state.remade || level === 'Beginner' ? {} : { days: level === 'Advanced' ? 5 : 4, hours: level === 'Advanced' ? 8 : 5 }),
         });
       }
-      if (form.isConnected) draw();
+      if (page.isConnected) draw();
     }, () => {
       state.looked = true;
-      if (form.isConnected) draw();
+      if (page.isConnected) draw();
     });
   }
 
-  const view = frame(
-    app,
-    'NEW PLAN',
-    'plans',
-    el('p', { class: 'planner-safety' }, 'Not medical advice. If you are new to hard exercise, or have a heart or other condition, ask a doctor first. Stop if you feel chest pain, faint or unusually breathless. Everyone responds differently, so no plan can promise a result.'),
-    el('div', { class: 'planner' }, form, preview),
-  );
-  view.classList.add('wide', 'planner-screen');
-  view.dataset.drag = 'title';
+  const view = frame(app, 'MAKE ME A PLAN', 'plans', steps, page, foot);
+  view.classList.add('planner-screen');
   return view;
 }

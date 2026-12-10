@@ -11,7 +11,7 @@ export function frame(app: App, title: string, back: ScreenName | null, ...child
     el('header', {}, textCanvas(title, 3, '#ffe14d'), back ? button('BACK', () => app.go(back), 'back') : null),
     ...children,
   );
-  // The builder grew a library: a size remembered from before that is too narrow for it.
-  makeWindow(node, title === 'BUILDER' ? 'BUILDER WITH LIBRARY' : title);
+  // All of them open in the same place at the same size, wherever the rider last put one.
+  makeWindow(node, 'ALL');
   return node;
 }

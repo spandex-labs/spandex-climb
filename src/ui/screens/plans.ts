@@ -87,7 +87,7 @@ export function plansScreen(app: App): HTMLElement {
           }, 'primary'),
       active && next ? button('RIDE NEXT SESSION', () => app.startPlanSession(plan.id, next), 'primary') : null,
       plan.recipe
-        ? button('REMAKE', () => {
+        ? button('MAKE A NEW ONE LIKE IT', () => {
             app.planner = plannerState(rider.id, plan.recipe);
             app.go('planner');
           })
@@ -159,6 +159,10 @@ export function plansScreen(app: App): HTMLElement {
     );
   };
 
+  /** A button that says what it does. */
+  const choice = (name: string, text: string, pick: () => void, cls = '') =>
+    el('button', { type: 'button', class: `choice ${cls}`, onclick: pick }, el('strong', {}, name), el('small', {}, text));
+
   const group = (title: string, plans: Plan[]) => [
     el('h3', {}, title),
     ...plans.map((plan) => {
@@ -170,12 +174,11 @@ export function plansScreen(app: App): HTMLElement {
   function fillList(): void {
     const plans = allPlans();
     list.replaceChildren(
-      el('h3', {}, 'My plans'),
-      button('+ NEW PLAN', () => app.go('planner'), 'primary'),
-      button('+ EMPTY PLAN', () => create()),
-      ...group('', plans.filter((p) => p.custom)).slice(1),
-      ...group('Plans', plans.filter((p) => !p.custom && p.weeks.length > 1)),
-      ...group('Single weeks', plans.filter((p) => !p.custom && p.weeks.length === 1)),
+      choice('MAKE ME A PLAN', 'Three questions, and the app makes it for you', () => app.go('planner'), 'primary'),
+      choice('BUILD MY OWN', 'An empty plan to fill in yourself', () => create()),
+      ...(plans.some((p) => p.custom) ? group('My plans', plans.filter((p) => p.custom)) : []),
+      ...group('Ready-made plans', plans.filter((p) => !p.custom && p.weeks.length > 1)),
+      ...group('Ready-made weeks', plans.filter((p) => !p.custom && p.weeks.length === 1)),
     );
   }
   fillList();
@@ -188,7 +191,7 @@ export function plansScreen(app: App): HTMLElement {
     'div',
     { class: 'row' },
     button('CALENDAR', () => app.go('calendar'), 'primary'),
-    el('span', { class: 'status' }, 'The plan you follow is laid out there day by day. + NEW PLAN makes one around your goal, your week and your recent rides.'),
+    el('span', { class: 'status' }, 'The plan you follow is laid out there day by day.'),
   );
   const view = frame(app, 'TRAINING PLANS', 'title', calendar, planAdvice(app, () => app.go('plans')), el('div', { class: 'columns fill' }, list, detail));
   view.classList.add('wide');
