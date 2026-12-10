@@ -446,7 +446,7 @@ body:has(.screen:not(.locker)) .sound-corner canvas { width: 22px; height: 18px;
 .level b { color: var(--sun); }
 .level-bar { height: 10px; border: 2px solid var(--cyan, #14d9c4); background: #140a2e; }
 .level-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--hot) 0 6px, #ff7ac6 6px 8px); }
-.menu > button.level-badge { position: fixed; align-self: auto; margin: 0; z-index: 3; top: 10px; left: 10px; width: min(330px, 22vw); display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; text-transform: none; letter-spacing: 0; background: rgba(20, 10, 46, 0.9); }
+.menu > button.level-badge { position: fixed; align-self: auto; margin: 0; z-index: 3; top: 3vh; left: 4vw; width: min(330px, 18.5vw); display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; text-transform: none; letter-spacing: 0; background: rgba(20, 10, 46, 0.9); }
 .level-number { display: flex; flex-direction: column; align-items: center; font-size: 34px; line-height: 1; font-weight: bold; color: var(--sun); }
 .level-number small { font-size: 10px; letter-spacing: 1px; margin-bottom: 3px; }
 .level-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
