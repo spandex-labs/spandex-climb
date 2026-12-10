@@ -1,4 +1,5 @@
 /** Reading and writing .zwo .zwo workout files. */
+import { splitIntervals } from './segments';
 import type { Block, TextEvent, Workout } from './types';
 
 export class ZwoError extends Error {}
@@ -162,7 +163,9 @@ function element(tag: string, attrs: Record<string, number | undefined>, events:
 }
 
 export function writeZwo(w: Workout): string {
-  const lines = w.blocks.map((b) => {
+  // The file format has no repeats that differ, so those are written out one by one.
+  const blocks = w.blocks.flatMap((b) => (b.type === 'intervals' && (b.onPowers || b.offPowers) ? splitIntervals(b) : [b]));
+  const lines = blocks.map((b) => {
     switch (b.type) {
       case 'steady':
         return element('SteadyState', { Duration: b.duration, Power: b.power, Cadence: b.cadence }, b.textEvents);

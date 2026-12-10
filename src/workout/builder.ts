@@ -28,6 +28,26 @@ export function emptyWorkout(): Workout {
   };
 }
 
+/** Nothing in it yet. */
+export const blankWorkout = (): Workout => ({ id: newId(), name: 'My workout', description: '', blocks: [] });
+
+type Intervals = Extract<Block, { type: 'intervals' }>;
+
+/** Sets one hill ('on') or valley ('off') of an interval block, or all of them alike. */
+export function setRepeatPower(b: Intervals, part: 'on' | 'off', k: number | 'all', power: number): void {
+  const key = part === 'on' ? 'onPowers' : 'offPowers';
+  if (k === 'all') {
+    if (part === 'on') b.onPower = power;
+    else b.offPower = power;
+    delete b[key];
+    return;
+  }
+  const list = Array.from({ length: Math.max(b.repeat, b[key]?.length ?? 0) }, (_, i) => b[key]?.[i] ?? null);
+  list[k] = power === (part === 'on' ? b.onPower : b.offPower) ? null : power;
+  if (list.some((p) => p !== null)) b[key] = list;
+  else delete b[key];
+}
+
 export function moveBlock(blocks: Block[], index: number, delta: -1 | 1): void {
   const to = index + delta;
   if (to < 0 || to >= blocks.length) return;
@@ -67,7 +87,10 @@ export const snapPower = (fraction: number) => Math.max(0, Math.min(300, Math.ro
 export function nudgePower(block: Block, percent: number): void {
   const by = percent / 100;
   if (block.type === 'steady') block.power = snapPower(block.power + by);
-  else if (block.type === 'intervals') block.onPower = snapPower(block.onPower + by);
+  else if (block.type === 'intervals') {
+    block.onPower = snapPower(block.onPower + by);
+    if (block.onPowers) block.onPowers = block.onPowers.map((p) => (p === null ? null : snapPower(p + by)));
+  }
   else if (block.type !== 'freeride') {
     block.from = snapPower(block.from + by);
     block.to = snapPower(block.to + by);

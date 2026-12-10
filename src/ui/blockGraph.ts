@@ -1,7 +1,7 @@
 /** The builder's graph: each block is a bordered shape you can drag, stretch and raise. */
-import { moveTo, nudgeLength, nudgePower, snapDuration, snapPower } from '../workout/builder';
+import { moveTo, nudgeLength, nudgePower, setRepeatPower, snapDuration, snapPower } from '../workout/builder';
 import { formatTime, ZONES, zoneIndex } from '../workout/metrics';
-import { blockDuration } from '../workout/segments';
+import { blockDuration, buildTimeline, repeatPower } from '../workout/segments';
 import type { Block } from '../workout/types';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -51,7 +51,7 @@ export function blockGraph(hooks: GraphHooks): { node: HTMLElement; draw: () => 
     let peak = 1.35;
     for (const b of blocks) {
       if (b.type === 'steady') peak = Math.max(peak, b.power);
-      else if (b.type === 'intervals') peak = Math.max(peak, b.onPower, b.offPower);
+      else if (b.type === 'intervals') peak = Math.max(peak, ...buildTimeline({ blocks: [b] }).segments.map((g) => g.from ?? 0));
       else if (b.type !== 'freeride') peak = Math.max(peak, b.from, b.to);
     }
     // Some room on the right to stretch the last block into.
@@ -107,9 +107,11 @@ export function blockGraph(hooks: GraphHooks): { node: HTMLElement; draw: () => 
       const bar = (x0: number, x1: number, fraction: number) =>
         shape([[x0, l.base], [x0, l.y(fraction)], [x1, l.y(fraction)], [x1, l.base]], fraction);
       /** A thick invisible line over an edge, plus a small visible grip. */
-      const grip = (handle: Handle, x1: number, y1: number, x2: number, y2: number, cursor: string) => {
-        add('line', { x1, y1, x2, y2, class: 'hit', style: `cursor:${cursor}`, ...data(handle) });
-        add('rect', { x: (x1 + x2) / 2 - 5, y: (y1 + y2) / 2 - 3, width: 10, height: 6, class: 'grip', style: `cursor:${cursor}`, ...data(handle) });
+      const grip = (handle: Handle, x1: number, y1: number, x2: number, y2: number, cursor: string, k = 0) => {
+        const size = handle === 'on' || handle === 'off' ? Math.max(3, Math.min(10, x2 - x1 - 2)) : 10;
+        const shared = { style: `cursor:${cursor}`, 'data-k': k, ...data(handle) };
+        add('line', { x1, y1, x2, y2, class: 'hit', ...shared });
+        add('rect', { x: (x1 + x2) / 2 - size / 2, y: (y1 + y2) / 2 - 3, width: size, height: 6, class: 'grip', ...shared });
       };
 
       let peakY = l.y(0.5);
@@ -122,13 +124,14 @@ export function blockGraph(hooks: GraphHooks): { node: HTMLElement; draw: () => 
       } else if (b.type === 'intervals') {
         const on = b.onDuration * l.perSecond;
         const period = (b.onDuration + b.offDuration) * l.perSecond;
-        for (let k = 0; k < b.repeat; k++) {
-          bar(x + k * period + 1, x + k * period + on, b.onPower);
-          bar(x + k * period + on, x + (k + 1) * period - 1, b.offPower);
-        }
-        peakY = l.y(Math.max(b.onPower, b.offPower));
-        grip('on', x + 1, l.y(b.onPower), x + Math.max(10, on), l.y(b.onPower), 'ns-resize');
-        grip('off', x + on, l.y(b.offPower), x + Math.max(on + 10, period), l.y(b.offPower), 'ns-resize');
+        const hills = Array.from({ length: b.repeat }, (_, k) => [
+          { part: 'on' as const, k, x0: x + k * period + 1, x1: x + k * period + on, power: repeatPower(b, 'on', k) },
+          { part: 'off' as const, k, x0: x + k * period + on, x1: x + (k + 1) * period - 1, power: repeatPower(b, 'off', k) },
+        ]).flat().filter((h) => h.x1 > h.x0);
+        for (const h of hills) bar(h.x0, h.x1, h.power);
+        peakY = l.y(Math.max(0, ...hills.map((h) => h.power)));
+        // Every hill and every valley can be dragged by itself.
+        for (const h of hills) grip(h.part, h.x0, l.y(h.power), h.x1, l.y(h.power), 'ns-resize', h.k);
       } else {
         shape([[left, l.base], [left, l.y(b.from)], [right, l.y(b.to)], [right, l.base]], (b.from + b.to) / 2);
         peakY = l.y(Math.max(b.from, b.to));
@@ -170,6 +173,7 @@ export function blockGraph(hooks: GraphHooks): { node: HTMLElement; draw: () => 
       return;
     }
     const handle = target.getAttribute('data-handle') as Handle;
+    const k = Number(target.getAttribute('data-k') ?? 0);
     const blocks = hooks.blocks();
     const b = blocks[i];
     hooks.select(i);
@@ -197,8 +201,8 @@ export function blockGraph(hooks: GraphHooks): { node: HTMLElement; draw: () => 
         else b.duration = snapDuration(seconds);
       } else if (b.type === 'steady') b.power = fraction;
       else if (b.type === 'intervals') {
-        if (handle === 'on') b.onPower = fraction;
-        else b.offPower = fraction;
+        // With Shift, all of them move together.
+        if (handle === 'on' || handle === 'off') setRepeatPower(b, handle, m.shiftKey ? 'all' : k, fraction);
       } else if (b.type !== 'freeride' && original.type !== 'freeride' && 'from' in original) {
         if (handle === 'from') b.from = fraction;
         else if (handle === 'to') b.to = fraction;

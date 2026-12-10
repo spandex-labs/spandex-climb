@@ -3,10 +3,11 @@ import type { App } from '../../app';
 import { deleteWorkout, listWorkouts, saveWorkout } from '../../storage/db';
 import { planWith, updateSession } from '../../storage/plans';
 import { download, safeFilename } from '../../storage/download';
-import { defaultBlock, emptyWorkout, moveBlock, moveTo, parseDuration } from '../../workout/builder';
+import { blankWorkout, defaultBlock, emptyWorkout, moveBlock, moveTo, parseDuration, setRepeatPower } from '../../workout/builder';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import { CATEGORIES, categoryName, classify, type CategoryId } from '../../workout/classify';
 import type { Block, BlockType, Workout } from '../../workout/types';
+import { splitIntervals } from '../../workout/segments';
 import { newId, writeZwo } from '../../workout/zwo';
 import { blockGraph } from '../blockGraph';
 import { generateWorkout, KINDS, MAX_MINUTES, MIN_MINUTES, type Kind } from '../../workout/generator';
@@ -160,9 +161,9 @@ export function builderScreen(app: App): HTMLElement {
         return [
           el('label', {}, el('span', {}, 'Repeat'), repeat),
           durationField('On', b.onDuration, (v) => (b.onDuration = v)),
-          powerField('On %', b.onPower, (v) => (b.onPower = v)),
+          powerField('On %', b.onPower, (v) => setRepeatPower(b, 'on', 'all', v)),
           durationField('Off', b.offDuration, (v) => (b.offDuration = v)),
-          powerField('Off %', b.offPower, (v) => (b.offPower = v)),
+          powerField('Off %', b.offPower, (v) => setRepeatPower(b, 'off', 'all', v)),
         ];
       }
       default:
@@ -194,12 +195,21 @@ export function builderScreen(app: App): HTMLElement {
           renderRows();
         }, 'small');
         remove.title = 'Delete block';
+        const split = b.type === 'intervals' ? button('SPLIT', () => {
+          draft.blocks.splice(i, 1, ...splitIntervals(b));
+          selected = -1;
+          changed();
+          renderRows();
+        }, 'small') : null;
+        if (split) split.title = 'Make every repeat a block of its own, to change its length too';
+        const varied = b.type === 'intervals' && (b.onPowers || b.offPowers);
         const row = el(
           'div',
           { class: i === selected ? 'block movable on' : 'block movable' },
           el('span', { class: 'drag', title: 'Drag to move' }, '⠿'),
           el('strong', {}, TYPES.find(([t]) => t === b.type)![1]),
-          el('div', { class: 'row grow' }, ...fields(b)),
+          el('div', { class: 'row grow' }, ...fields(b), varied ? el('small', { class: 'varied', title: 'Some repeats have a power of their own. Type a new On % or Off % to make them alike again.' }, 'VARIED') : null),
+          split,
           up,
           down,
           remove,
@@ -324,7 +334,7 @@ export function builderScreen(app: App): HTMLElement {
       app.toast('Unsaved changes. Pick it again to discard them.');
       return;
     }
-    app.draft = source ? structuredClone(source) : emptyWorkout();
+    app.draft = source ? structuredClone(source) : blankWorkout();
     app.draftDirty = false;
     // In a narrow window the library lies over the editor: out of the way once something is picked.
     if (getComputedStyle(library.node).position === 'absolute') app.library.shown = null;
@@ -387,7 +397,7 @@ export function builderScreen(app: App): HTMLElement {
     el('div', { class: 'row' }, el('span', { class: 'status' }, 'Or generate one:'), kind, length, generate),
     description,
     graph.node,
-    el('p', { class: 'status' }, 'Drag: block = move · top = power · right edge = length.  Keys: ←→ pick · ↑↓ power · Shift+←→ length · Alt+←→ move · D copy · Del remove'),
+    el('p', { class: 'status' }, 'Drag: block = move · top = power, also of a single hill or valley (with Shift: all of them) · right edge = length.  Keys: ←→ pick · ↑↓ power · Shift+←→ length · Alt+←→ move · D copy · Del remove'),
     el(
       'div',
       { class: 'row' },

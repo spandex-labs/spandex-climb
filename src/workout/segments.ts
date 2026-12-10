@@ -33,6 +33,22 @@ const LABELS: Record<BlockType, string> = {
   freeride: 'Free ride',
 };
 
+type Intervals = Extract<Block, { type: 'intervals' }>;
+
+/** Power of one hill or valley of an interval block, counted from 0. */
+export const repeatPower = (b: Intervals, part: 'on' | 'off', k: number): number =>
+  (part === 'on' ? (b.onPowers?.[k] ?? b.onPower) : (b.offPowers?.[k] ?? b.offPower));
+
+/** The repeats of an interval block as steady blocks of their own. */
+export function splitIntervals(b: Intervals): Block[] {
+  const out = Array.from({ length: b.repeat }, (_, k): Block[] => [
+    { type: 'steady', duration: b.onDuration, power: repeatPower(b, 'on', k), ...(b.cadence ? { cadence: b.cadence } : {}) },
+    { type: 'steady', duration: b.offDuration, power: repeatPower(b, 'off', k), ...(b.cadenceResting ? { cadence: b.cadenceResting } : {}) },
+  ]).flat().filter((s) => s.type !== 'steady' || s.duration > 0);
+  if (b.textEvents && out[0]) out[0].textEvents = b.textEvents;
+  return out;
+}
+
 export function blockDuration(b: Block): number {
   return b.type === 'intervals' ? b.repeat * (b.onDuration + b.offDuration) : b.duration;
 }
@@ -61,14 +77,14 @@ export function buildTimeline(workout: Pick<Workout, 'blocks'>): Timeline {
         break;
       case 'intervals':
         for (let i = 1; i <= b.repeat; i++) {
-          push({ ...base, label: `Interval ${i}/${b.repeat}`, duration: b.onDuration, from: b.onPower, to: b.onPower });
+          push({ ...base, label: `Interval ${i}/${b.repeat}`, duration: b.onDuration, from: repeatPower(b, 'on', i - 1), to: repeatPower(b, 'on', i - 1) });
           push({
             ...base,
             label: `Rest ${i}/${b.repeat}`,
             cadence: b.cadenceResting,
             duration: b.offDuration,
-            from: b.offPower,
-            to: b.offPower,
+            from: repeatPower(b, 'off', i - 1),
+            to: repeatPower(b, 'off', i - 1),
           });
         }
         break;

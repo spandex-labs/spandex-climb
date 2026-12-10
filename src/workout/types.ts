@@ -23,6 +23,9 @@ export type Block =
       offDuration: number;
       onPower: number;
       offPower: number;
+      /** Powers of single repeats that differ from the rest; null where one does not. */
+      onPowers?: (number | null)[];
+      offPowers?: (number | null)[];
       cadenceResting?: number;
     })
   | (BlockBase & { type: 'freeride'; duration: number });
