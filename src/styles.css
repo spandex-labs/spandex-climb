@@ -325,7 +325,11 @@ a.button:hover, a.button:focus-visible { background: #3a1f7a; border-color: var(
 .board-card .profile { height: 22px; pointer-events: none; }
 .board-panel { display: flex; flex-direction: column; gap: 6px; border-left: 4px solid var(--sun); background: rgba(255, 225, 77, 0.07); padding: 6px 10px; }
 .board-session { border-top: 1px solid #5b3fb0; padding-top: 6px; }
-.board-note { font-size: 12px; color: var(--sun); }
+.board-notes { display: flex; flex-direction: column; gap: 5px; border-left: 4px solid var(--hot); padding: 4px 10px; font-size: 12px; }
+.board-notes .status { font-size: 11px; }
+.board-note b { color: var(--sun); }
+.board-note.tip b { color: var(--line); }
+.board-day .board-day-name.warned { color: var(--sun); }
 .plan-board .from-library { display: none; }
 .library-tile[draggable="true"] { cursor: grab; }
 @container (max-width: 960px) {

@@ -43,18 +43,42 @@ describe('plan board', () => {
     expect(moveWith(entries, 'other', before, positions(p), [])).toEqual(entries);
   });
 
-  it('points out hard days in a row, missing rest and jumps in load', () => {
-    const p = plan([], []);
-    place(p, ride('x', 1, 1200), 0, 6);
-    place(p, ride('y', 1, 1200), 1, 0);
-    expect(weekNotes(p, 0)).toEqual([]);
-    expect(weekNotes(p, 1)).toEqual(['Two hard days in a row: Sunday and Monday.']);
-    for (let d = 0; d < 7; d++) place(p, ride(`e${d}`), 1, d);
-    expect(weekNotes(p, 1)).toContain('No rest day.');
-    const q = plan([], []);
-    place(q, ride('one', 0.6, 7200), 0, 1);
-    place(q, ride('two', 0.6, 9000), 1, 1);
-    expect(weekNotes(q, 1)[0]).toMatch(/^25 % more load/);
+  const texts = (p: Plan, w = 0) => weekNotes(p, w).map((n) => n.text);
+  const hard = (id: string): Workout => ride(id, 1, 1200);
+  const laid = (...days: [Workout, number, number?][]): Plan => {
+    const p = plan([], [], [], [], []);
+    for (const [s, day, w = 0] of days) place(p, s, w, day);
+    return p;
+  };
+
+  it('points out hard days in a row, also across weeks, and never an empty week', () => {
+    const p = laid([hard('x'), 6], [hard('y'), 0, 1]);
+    expect(texts(p)).toEqual([]);
+    expect(texts(p, 1)).toEqual(['2 hard days in a row: Sunday and Monday.']);
+    expect(texts(p, 2)).toEqual([]);
+    expect(texts(laid([hard('a'), 1], [hard('b'), 2], [hard('c'), 3]))).toEqual(['3 hard days in a row: Tuesday, Wednesday and Thursday.']);
+    expect(texts(laid([hard('a'), 1], [ride('b'), 2], [hard('c'), 3]))).toEqual([]);
+  });
+
+  it('points out a hard ride or a test on tired legs', () => {
+    expect(texts(laid([ride('l', 0.6, 9000), 2], [hard('h'), 3]))).toEqual(['Thursday is hard, right after a long ride.']);
+    const test: Workout = { ...hard('t'), category: 'tests' };
+    expect(texts(laid([hard('h'), 2], [test, 3]))).toEqual(['The test on Thursday comes right after a hard day.']);
+    expect(texts(laid([hard('h'), 2], [hard('i'), 2]))).toEqual(['Wednesday has 2 hard rides.']);
+  });
+
+  it('reminds of rest days', () => {
+    const six = laid(...[0, 1, 2, 3, 4, 5].map((d): [Workout, number] => [ride(`e${d}`), d]));
+    expect(weekNotes(six, 0)).toMatchObject([{ tip: true, text: 'One rest day left this week.' }]);
+    place(six, ride('e6'), 0, 6);
+    expect(texts(six)).toEqual(['7 riding days without a rest day.']);
+  });
+
+  it('points out jumps in load and the want of a lighter week', () => {
+    const p = laid([ride('one', 0.6, 6000), 1], [ride('two', 0.6, 7500), 1, 1]);
+    expect(texts(p, 1)).toEqual(['25 % more load than the weeks before.']);
+    const q = laid(...[0, 1, 2, 3, 4].map((w): [Workout, number, number] => [ride(`w${w}`), 1, w]));
+    expect(texts(q, 4)).toEqual(['Five weeks without a lighter one.']);
   });
 });
 

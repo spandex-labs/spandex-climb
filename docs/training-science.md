@@ -40,6 +40,20 @@ in full. Check the originals before relying on a number.
 | Fitness and fatigue numbers are a guide. They may prompt a suggestion, never a change by themselves. | Models of this kind have shown poor accuracy for individuals [11]. | Good |
 | No acute-to-chronic load ratio. | Its link with injury is at least partly a mathematical artefact [12]. | Good |
 
+## The hints on the plan board
+
+When riders lay out a plan of their own, the app points these out. It never changes
+the plan or stands in the way.
+
+| Hint | Evidence | Strength |
+| --- | --- | --- |
+| Hard days in a row | Heart-rate measures calm down more slowly after hard sessions than easy ones [26]. Yet blocks of hard days, with easy ones after, worked as well or slightly better in small trials [27]. So this is a caution, not a mistake. | Mixed |
+| A hard ride the day after one of two hours or more | Refilling the muscles' fuel can take 20 to 24 hours after very hard or long exercise [28]. That it spoils the next day's ride is our inference; two hours is our choice. | Mixed |
+| A test after a hard or long day | Follows from the two above; we found no direct trial. | Convention |
+| Seven days or more without rest | A review holds that heavy training is tolerated best with a weekly rest day and hard and easy days in turn [29]. | Convention |
+| More than three hard rides in a week | Easy riding makes up most of successful endurance athletes' training [13]. | Mixed |
+| More than 15 % above the weeks before, or five weeks with no lighter one | See above; the numbers are ours. | Convention |
+
 ## What each kind of workout is for
 
 Percentages are of FTP.
@@ -118,3 +132,7 @@ Percentages are of FTP.
 23. 2024. [Aerobic exercise and weight loss in adults: dose-response meta-analysis](https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2828487)
 24. Olympic committee consensus, 2023. [Relative energy deficiency in sport](https://pubmed.ncbi.nlm.nih.gov/37752011/)
 25. 2023. [Detraining in endurance athletes: systematic review](https://pmc.ncbi.nlm.nih.gov/articles/PMC10853933/)
+26. Seiler et al. 2007. [Autonomic recovery after exercise in trained athletes](https://pubmed.ncbi.nlm.nih.gov/17762370/)
+27. Almquist et al. 2022. [No differences between 12 weeks of block and traditional training](https://pmc.ncbi.nlm.nih.gov/articles/PMC8921659), which also sums up the 2019 [meta-analysis of block periodization](https://pmc.ncbi.nlm.nih.gov/articles/PMC6802561)
+28. [Muscle glycogen and how it is refilled: a review](https://pmc.ncbi.nlm.nih.gov/articles/PMC6019055)
+29. Lehmann et al. 1997. [Training and overtraining: an overview](https://pubmed.ncbi.nlm.nih.gov/9190120/)

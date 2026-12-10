@@ -119,7 +119,7 @@ affiliated with Intervals.icu.
 - **Your own plans:** **BUILD MY OWN**, or **MAKE MY OWN COPY** of a built-in one, opens a board of weeks
   and days with the workout library beside it. Choose a day and then a workout, or drag workouts and
   `.zwo` files onto days. **EDIT FIRST** changes a workout on its way in, **+ NEW WORKOUT** builds one,
-  **SURPRISE ME** picks one. Copy weeks, undo, and see hints about hard days in a row or jumps in load.
+  **SURPRISE ME** picks one. Copy weeks, undo, and see hints about rest days, hard rides on tired legs or jumps in load. They never change your plan.
   Own plans are shared by all riders; each rider has their own progress. They stay in this browser.
 - Load Points in the setup and builder screens is an estimate; free ride counts as 60 % FTP.
 

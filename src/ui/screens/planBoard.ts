@@ -6,7 +6,7 @@ import { blankWorkout } from '../../workout/builder';
 import { moveWith } from '../../workout/calendar';
 import { categoryName, categoryOf, classify } from '../../workout/classify';
 import { estimateWorkout, formatTime, ZONES } from '../../workout/metrics';
-import { dayOf, moveSession, place, positions, settle, take, WEEKDAYS, weekNotes, weekTotals } from '../../workout/planBoard';
+import { dayOf, moveSession, place, positions, settle, take, WEEKDAYS, weekNotes, weekTotals, type Note } from '../../workout/planBoard';
 import { PLANS, type Plan } from '../../workout/plans';
 import { buildTimeline } from '../../workout/segments';
 import type { Workout } from '../../workout/types';
@@ -171,10 +171,15 @@ export function boardScreen(app: App): HTMLElement {
     return node;
   };
 
-  const dayCell = (w: number, day: number): HTMLElement => {
+  const dayCell = (w: number, day: number, notes: Note[]): HTMLElement => {
     const on = state.week === w && state.day === day;
     const name = button(WEEKDAYS[day].slice(0, 3), () => choose(w, day), 'board-day-name');
-    name.setAttribute('aria-label', `${WEEKDAYS[day]}, week ${w + 1}`);
+    name.setAttribute('aria-label', `${WEEKDAYS[day]}, week ${w + 1}${notes.length ? `. ${notes.map((n) => n.text).join(' ')}` : ''}`);
+    if (notes.length) {
+      name.textContent += ' ⚠';
+      name.title = notes.map((n) => n.text).join('\n');
+      name.classList.add('warned');
+    }
     name.setAttribute('aria-pressed', String(on));
     name.dataset.key = `${w}:${day}`;
     const cell = el('div', { class: on ? 'board-day on' : 'board-day', onclick: () => choose(w, day) }, name, ...dayOf(state.plan, w, day).map((s) => card(s, w, day)), el('span', { class: 'board-plus' }, '+'));
@@ -228,7 +233,7 @@ export function boardScreen(app: App): HTMLElement {
       { class: 'board-panel' },
       el('div', { class: 'row' },
         el('strong', {}, `${WEEKDAYS[day]}, week ${w + 1}`),
-        el('span', { class: 'status grow' }, sessions.length ? 'Pick another workout to add it too.' : 'A rest day. Pick a workout from the library, or drag one here.'),
+        el('span', { class: 'status grow' }, sessions.length ? 'Pick another workout to add it too.' : 'No ride yet. Pick a workout from the library, or drag one here.'),
         button('FROM LIBRARY', () => show(true), 'small from-library'), button('+ NEW WORKOUT', buildNew, 'small'), surprise),
       ...sessions.map((s) => {
         const { duration, tss } = estimateWorkout(s);
@@ -255,6 +260,7 @@ export function boardScreen(app: App): HTMLElement {
   const weekSection = (w: number, most: number): HTMLElement => {
     const week = state.plan.weeks[w];
     const { time, load } = weekTotals(week.sessions);
+    const notes = weekNotes(state.plan, w);
     const title = el('input', {
       type: 'text', class: 'board-title', value: week.title, maxLength: 60, 'aria-label': `Name of week ${w + 1}`,
       onchange: () => change((plan) => (plan.weeks[w].title = title.value)),
@@ -291,8 +297,13 @@ export function boardScreen(app: App): HTMLElement {
         el('span', { class: 'board-bar', title: 'Load, next to the hardest week' }, bar),
         el('span', { class: 'status grow' }, week.sessions.length ? `${week.sessions.length} ride${week.sessions.length === 1 ? '' : 's'} · ${formatTime(time)} · Load Points ${Math.round(load)}` : 'Nothing yet'),
         copy, remove),
-      el('div', { class: 'board-days' }, ...WEEKDAYS.map((_, day) => dayCell(w, day))),
-      ...weekNotes(state.plan, w).map((n) => el('p', { class: 'board-note' }, `To consider: ${n}`)),
+      el('div', { class: 'board-days' }, ...WEEKDAYS.map((_, day) => dayCell(w, day, notes.filter((n) => n.days.includes(day))))),
+      notes.length ? el(
+        'div',
+        { class: 'board-notes' },
+        ...notes.map((n) => el('p', { class: n.tip ? 'board-note tip' : 'board-note' }, el('b', {}, `${n.tip ? '💡' : '⚠'} ${n.text}`), ` ${n.why}`)),
+        el('p', { class: 'status' }, 'Only hints. It is your plan, and it stays as you lay it out.'),
+      ) : null,
       state.week === w ? dayPanel(w, state.day) : null,
     );
   };
