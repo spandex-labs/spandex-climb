@@ -1,3 +1,4 @@
+import { setFtp } from '../../storage/settings';
 import type { App } from '../../app';
 import { deleteWorkout, listWorkouts, saveWorkout } from '../../storage/db';
 import { planWith, updateSession } from '../../storage/plans';
@@ -41,7 +42,10 @@ export function builderScreen(app: App): HTMLElement {
   };
   const graph = blockGraph({
     blocks: () => draft.blocks,
-    ftp: app.rider.ftp,
+    // A getter: the FTP can be changed on this screen.
+    get ftp() {
+      return app.rider.ftp;
+    },
     selected: () => selected,
     select: (i) => select(i),
     changed: () => changed(),
@@ -63,8 +67,26 @@ export function builderScreen(app: App): HTMLElement {
   const preview = () => {
     graph.draw();
     const { duration, intensity, tss } = estimateWorkout(draft);
-    totals.textContent = `TOTAL ${formatTime(duration)}   EFFORT FACTOR ${intensity.toFixed(2)}   EST. LOAD POINTS ${Math.round(tss)}   (FTP ${app.rider.ftp} W)`;
+    totals.textContent = `TOTAL ${formatTime(duration)}   EFFORT FACTOR ${intensity.toFixed(2)}   EST. LOAD POINTS ${Math.round(tss)}`;
   };
+  /** The rider's own FTP, the same one as in Settings; every wattage here follows it. */
+  const ftp = el('input', {
+    class: 'short',
+    type: 'number',
+    min: '50',
+    max: '600',
+    value: String(app.rider.ftp),
+    'aria-label': 'FTP in watts',
+    onchange: () => {
+      if (ftp.value !== '') {
+        setFtp(app.rider, Number(ftp.value), 'manual');
+        app.persist();
+      }
+      ftp.value = String(app.rider.ftp);
+      preview();
+      renderRows();
+    },
+  });
 
   const durationField = (label: string, value: number, set: (v: number) => void) => {
     const input = el('input', {
@@ -80,7 +102,7 @@ export function builderScreen(app: App): HTMLElement {
         input.value = formatTime(value);
       },
     });
-    return el('label', {}, label, input);
+    return el('label', {}, el('span', {}, label), input);
   };
   const powerField = (label: string, value: number, set: (v: number) => void) => {
     const watts = el('small', {}, `${Math.round(value * app.rider.ftp)} W`);
@@ -98,7 +120,7 @@ export function builderScreen(app: App): HTMLElement {
         changed();
       },
     });
-    return el('label', {}, label, input, watts);
+    return el('label', {}, el('span', {}, label), input, watts);
   };
 
   const fields = (b: Block): HTMLElement[] => {
@@ -126,7 +148,7 @@ export function builderScreen(app: App): HTMLElement {
           },
         });
         return [
-          el('label', {}, 'Repeat', repeat),
+          el('label', {}, el('span', {}, 'Repeat'), repeat),
           durationField('On', b.onDuration, (v) => (b.onDuration = v)),
           powerField('On %', b.onPower, (v) => (b.onPower = v)),
           durationField('Off', b.offDuration, (v) => (b.offDuration = v)),
@@ -371,17 +393,23 @@ export function builderScreen(app: App): HTMLElement {
       'div',
       { class: 'row' },
       totals,
-      el('span', {}, 'ADD'),
-      ...TYPES.map(([type, label]) =>
-        button(`+ ${label}`, () => {
-          // New blocks go after the selected one, otherwise at the end.
-          const at = selected < 0 ? draft.blocks.length : selected + 1;
-          draft.blocks.splice(at, 0, defaultBlock(type));
-          selected = at;
-          changed();
-          renderRows();
-          select(at);
-        }, 'small'),
+      el('label', { class: 'row' }, 'FTP', ftp, 'W'),
+      // Kept together, so the buttons move to the next line as one.
+      el(
+        'div',
+        { class: 'row' },
+        el('span', {}, 'ADD'),
+        ...TYPES.map(([type, label]) =>
+          button(`+ ${label}`, () => {
+            // New blocks go after the selected one, otherwise at the end.
+            const at = selected < 0 ? draft.blocks.length : selected + 1;
+            draft.blocks.splice(at, 0, defaultBlock(type));
+            selected = at;
+            changed();
+            renderRows();
+            select(at);
+          }, 'small'),
+        ),
       ),
     ),
     rows,

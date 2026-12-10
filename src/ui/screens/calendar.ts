@@ -11,6 +11,7 @@ import { LIBRARY } from '../../workout/library';
 import { estimateWorkout, formatTime } from '../../workout/metrics';
 import { planSession } from '../../workout/plans';
 import { buildTimeline } from '../../workout/segments';
+import { parseZwo } from '../../workout/zwo';
 import { STARTERS } from '../../workout/starters';
 import type { Ride, Workout } from '../../workout/types';
 import { button, el } from '../dom';
@@ -84,6 +85,36 @@ export function calendarScreen(app: App): HTMLElement {
     update([...rider.calendar, { id: `own:${Date.now().toString(36)}`, date: picked, workoutId }]);
     draw();
   };
+
+  /** Imports .zwo files: each is kept under My workouts and planned on the given day. */
+  const upload = async (files: File[], date: string) => {
+    const problems: string[] = [];
+    for (const [i, file] of files.entries()) {
+      try {
+        const { workout, warnings } = parseZwo(await file.text());
+        await saveWorkout(workout);
+        saved = [...saved, workout].sort((a, b) => a.name.localeCompare(b.name));
+        update([...rider.calendar, { id: `own:${Date.now().toString(36)}-${i}`, date, workoutId: workout.id }]);
+        problems.push(...warnings.map((w) => `${file.name}: ${w}`));
+      } catch (e) {
+        problems.push(`${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    if (problems.length) app.toast(problems.join('\n'));
+    select(date);
+  };
+  const chooser = el('input', {
+    type: 'file',
+    accept: '.zwo,.xml',
+    multiple: true,
+    hidden: true,
+    onchange: () => {
+      const files = Array.from(chooser.files ?? []);
+      // The same file can be picked again for another day.
+      chooser.value = '';
+      void upload(files, picked);
+    },
+  });
 
   let discardArmed = false;
   /** Opens the builder for this day. With an entry, saving replaces that session. */
@@ -285,7 +316,10 @@ export function calendarScreen(app: App): HTMLElement {
           e.preventDefault();
           e.stopPropagation();
           const id = e.dataTransfer?.getData('text/entry');
-          if (id) move(id, key, false);
+          if (id) return move(id, key, false);
+          // A workout file dropped on a day is planned for that day.
+          const files = Array.from(e.dataTransfer?.files ?? []).filter((f) => /\.(zwo|xml)$/i.test(f.name));
+          if (files.length) void upload(files, key);
         };
         return tile;
       }),
@@ -300,7 +334,7 @@ export function calendarScreen(app: App): HTMLElement {
       ...(entries.length ? entries.map(card) : [el('p', { class: 'status' }, 'Rest day. Nothing planned.')]),
       ...ridden.map((r) => el('p', { class: 'status' }, `Ridden: ${r.name}, ${formatTime(r.summary.duration)}, Load Points ${Math.round(r.summary.tss)}`)),
       el('h3', {}, 'Add to this day'),
-      el('div', { class: 'row' }, button('+ FREE RIDE', () => add('free'), 'small'), button('+ CUSTOM WORKOUT', () => edit(emptyWorkout()), 'small')),
+      el('div', { class: 'row' }, button('+ FREE RIDE', () => add('free'), 'small'), button('+ CUSTOM WORKOUT', () => edit(emptyWorkout()), 'small'), button('+ UPLOAD .ZWO', () => chooser.click(), 'small'), chooser),
       el('div', { class: 'row' }, kind, minutes, button('+ GENERATE', () => void generate(), 'small')),
       el('div', { class: 'row' }, picker('+ Saved, library or climb...', add)),
     ];
@@ -324,6 +358,20 @@ export function calendarScreen(app: App): HTMLElement {
     () => app.toast('Saved workouts and rides could not be loaded'),
   );
 
+  /** Takes every session of the plan off the calendar; what was added by hand stays. A second press confirms. */
+  let removeArmed = false;
+  const removePlan = button('REMOVE PLAN', () => {
+    if (!removeArmed) {
+      removeArmed = true;
+      removePlan.textContent = 'REALLY REMOVE?';
+      app.toast('Takes all its sessions off the calendar and forgets which are done. Your rides stay in History.');
+      return;
+    }
+    rider.plan = null;
+    update(syncPlan(rider.calendar, null, today));
+    app.go('calendar');
+  }, 'small');
+
   const view = frame(
     app,
     'CALENDAR',
@@ -342,6 +390,7 @@ export function calendarScreen(app: App): HTMLElement {
       }, 'small'),
       el('span', { class: 'status' }, plan ? `Following: ${plan.name}` : 'No plan chosen.'),
       button(plan ? 'PLANS' : 'CHOOSE A PLAN', () => app.go('plans'), plan ? 'small' : 'primary'),
+      plan ? removePlan : null,
       intervalsAccount(rider.id) ? button('BROWSE INTERVALS.ICU CALENDAR', () => void browse(), 'small') : null,
     ),
     el('div', { class: 'calendar-layout' }, grid, day),

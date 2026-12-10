@@ -239,9 +239,13 @@ a.button:hover, a.button:focus-visible { background: #3a1f7a; border-color: var(
 .screen.builder > header { cursor: grab; }
 .screen.builder > .status { font-size: 12px; }
 .screen.builder textarea { resize: none; }
-.screen.builder > .editor { flex: 1 1 0; min-height: 170px; }
-.screen.builder > .blocks { flex: 1 1 0; min-height: 130px; }
+/* The window is as tall as what is in it, up to the screen, and the graph stays a sensible size. */
+.screen.builder.wide { height: auto; max-height: 94vh; }
+.screen.builder > .editor { flex: 1 1 clamp(220px, 34vh, 340px); min-height: 170px; max-height: 380px; }
+.screen.builder > .blocks { flex: 0 1 auto; min-height: 130px; max-height: 40vh; }
 .screen.builder .block { padding: 4px 10px; }
+/* Same width for every field name, so the boxes line up from row to row. */
+.screen.builder .block label > span { width: 7ch; }
 .screen.builder { user-select: none; }
 .screen.builder input, .screen.builder textarea { user-select: text; }
 
