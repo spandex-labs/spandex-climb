@@ -95,4 +95,6 @@ export interface Ride {
   pictures?: { square: string; wide: string };
   /** Set once the ride is on Strava. */
   stravaId?: string;
+  /** The activity on Intervals.icu, once sent there. */
+  intervalsId?: string;
 }

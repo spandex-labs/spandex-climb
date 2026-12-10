@@ -1,5 +1,6 @@
 import type { App } from '../../app';
 import { listRides, listWorkouts, saveWorkout } from '../../storage/db';
+import { downloadWorkout, intervalsAccount, plannedWorkouts, type PlannedEvent } from '../../storage/intervals';
 import { allPlans } from '../../storage/plans';
 import { FIRST_RIDER } from '../../storage/settings';
 import { addDays, dateKey, keyDate, moveEntry, monthGrid, syncPlan, type CalendarEntry } from '../../workout/calendar';
@@ -13,6 +14,7 @@ import { buildTimeline } from '../../workout/segments';
 import { STARTERS } from '../../workout/starters';
 import type { Ride, Workout } from '../../workout/types';
 import { button, el } from '../dom';
+import { intervalsSend } from '../intervalsPanel';
 import { profileCanvas } from '../profile';
 import { frame } from './frame';
 
@@ -70,7 +72,10 @@ export function calendarScreen(app: App): HTMLElement {
     return select;
   };
 
+  /** The Intervals.icu list takes the place of the day's details until a day is picked. */
+  let browsing = false;
   const select = (key: string) => {
+    browsing = false;
     picked = app.calendarDay = key;
     draw();
   };
@@ -198,7 +203,55 @@ export function calendarScreen(app: App): HTMLElement {
             }, 'small')
           : null,
       ),
+      timeline && workout ? intervalsSend(app, () => workout, entry.date) : null,
     );
+  };
+
+  const browse = async () => {
+    const account = intervalsAccount(rider.id);
+    if (!account) return;
+    browsing = true;
+    const status = el('p', { class: 'status', role: 'status' }, 'Asking Intervals.icu...');
+    const back = button('BACK TO THIS DAY', () => select(picked), 'small');
+    day.replaceChildren(el('h2', {}, 'Intervals.icu, next 14 days'), el('div', { class: 'row' }, back), status);
+
+    /** Fetches the workout, keeps a copy under My workouts, and rides it if asked. */
+    const fetchWorkout = async (event: PlannedEvent, rideNow: boolean) => {
+      status.textContent = `Downloading "${event.name}"...`;
+      try {
+        const { workout, warnings } = await downloadWorkout(account, event);
+        await saveWorkout(workout);
+        saved = [...saved.filter((w) => w.id !== workout.id), workout].sort((a, b) => a.name.localeCompare(b.name));
+        for (const warning of warnings) app.toast(warning);
+        status.textContent = `"${workout.name}" is under My workouts.`;
+        if (rideNow && day.contains(status)) app.startRide(workout, 'workout');
+      } catch (e) {
+        status.textContent = e instanceof Error ? e.message : String(e);
+      }
+    };
+    try {
+      const events = await plannedWorkouts(account, today, addDays(today, 13));
+      if (!day.contains(status)) return;
+      status.textContent = events.length ? '' : 'No workouts planned in the next 14 days.';
+      day.append(
+        ...events.map((event) =>
+          el(
+            'div',
+            { class: 'session' },
+            el('h2', {}, event.name),
+            el('p', { class: 'status' }, `${keyDate(event.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}${event.duration ? ` · ${formatTime(event.duration)}` : ''}`),
+            el(
+              'div',
+              { class: 'row' },
+              button('RIDE IT', () => void fetchWorkout(event, true), 'primary'),
+              button('SAVE', () => void fetchWorkout(event, false), 'small'),
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      status.textContent = e instanceof Error ? e.message : String(e);
+    }
   };
 
   const draw = () => {
@@ -238,6 +291,8 @@ export function calendarScreen(app: App): HTMLElement {
       }),
     );
 
+    // Saved workouts arriving late must not wipe the Intervals.icu list.
+    if (browsing) return;
     const entries = rider.calendar.filter((e) => e.date === picked);
     const ridden = rides.filter((r) => dateKey(new Date(r.startTime)) === picked);
     const parts: (HTMLElement | null)[] = [
@@ -287,6 +342,7 @@ export function calendarScreen(app: App): HTMLElement {
       }, 'small'),
       el('span', { class: 'status' }, plan ? `Following: ${plan.name}` : 'No plan chosen.'),
       button(plan ? 'PLANS' : 'CHOOSE A PLAN', () => app.go('plans'), plan ? 'small' : 'primary'),
+      intervalsAccount(rider.id) ? button('BROWSE INTERVALS.ICU CALENDAR', () => void browse(), 'small') : null,
     ),
     el('div', { class: 'calendar-layout' }, grid, day),
   );

@@ -10,6 +10,7 @@ import type { Ride } from '../../workout/types';
 import { powerChart, zoneChart } from '../charts';
 import { button, el } from '../dom';
 import { ftpCoach } from '../ftpCoach';
+import { intervalsUpload } from '../intervalsPanel';
 import { ridePicturePanel } from '../ridePicturePanel';
 import { stravaPanel } from '../stravaPanel';
 import { frame } from './frame';
@@ -104,5 +105,6 @@ export function resultsScreen(app: App): HTMLElement {
       button('DONE', () => app.go(data.back)),
     ),
     stravaPanel(app, ride),
+    intervalsUpload(app, ride),
   );
 }

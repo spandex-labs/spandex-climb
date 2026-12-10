@@ -1,3 +1,4 @@
+import { disconnectIntervals } from '../../storage/intervals';
 import type { App } from '../../app';
 import { addRider } from '../../storage/settings';
 import { button, el } from '../dom';
@@ -25,6 +26,7 @@ export function ridersScreen(app: App): HTMLElement {
         remove.textContent = 'SURE?';
         return;
       }
+      disconnectIntervals(rider.id);
       app.settings.riders = app.settings.riders.filter((r) => r !== rider);
       app.setRider(app.rider.id);
       app.go('riders');

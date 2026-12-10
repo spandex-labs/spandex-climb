@@ -5,6 +5,11 @@ Copyright (c) 2026 Spandex Labs.
 Spandex Climb is MIT licensed, see [`LICENSE`](LICENSE). All art is drawn in code, all music is
 synthesized, and the climbs are invented.
 
+## Other services
+
+Strava and Intervals.icu are optional connections that use your own account. Spandex Climb is not
+affiliated with or endorsed by either.
+
 ## Fonts
 
 No font files are included. The pixel lettering is part of this project; other text uses your

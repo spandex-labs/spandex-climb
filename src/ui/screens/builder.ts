@@ -11,6 +11,7 @@ import { newId, writeZwo } from '../../workout/zwo';
 import { blockGraph } from '../blockGraph';
 import { generateWorkout, KINDS, MAX_MINUTES, MIN_MINUTES, type Kind } from '../../workout/generator';
 import { button, el } from '../dom';
+import { intervalsSend } from '../intervalsPanel';
 import { frame } from './frame';
 
 const TYPES: [BlockType, string][] = [
@@ -384,6 +385,7 @@ export function builderScreen(app: App): HTMLElement {
       ),
     ),
     rows,
+    intervalsSend(app, () => (valid() ? { ...draft, name: draft.name.trim() || 'My workout' } : null), app.scheduleDay),
     el(
       'div',
       { class: 'row' },

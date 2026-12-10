@@ -1,6 +1,7 @@
 import type { App } from '../../app';
 import { setFtp, undoFtp } from '../../storage/settings';
 import { dataPanel } from '../dataPanel';
+import { intervalsSettings } from '../intervalsPanel';
 import { button, el } from '../dom';
 import { stravaPanel } from '../stravaPanel';
 import { HOSTED } from '../../storage/strava';
@@ -174,9 +175,12 @@ export function settingsScreen(app: App): HTMLElement {
       arcade('Day and night', 'dayNight'),
       arcade('Badges', 'badges'),
     ),
-    el('h2', {}, `Strava for ${rider.name}`),
+    el('h2', {}, `Connections for ${rider.name}`),
+    el('h3', {}, 'Strava'),
     stravaPanel(app, null),
     HOSTED ? null : el('div', { class: 'row' }, button('STRAVA KEYS', () => app.go('welcome'))),
+    el('h3', {}, 'Intervals.icu'),
+    intervalsSettings(app),
     el('h2', {}, 'Your data'),
     dataPanel(app),
     el('h2', {}, 'Screen'),

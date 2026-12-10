@@ -16,7 +16,7 @@ const TYPES: Record<string, string> = {
 };
 
 const POLICY =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://intervals.icu";
 
 export interface AppServer {
   /** Call after the Strava keys have changed. */

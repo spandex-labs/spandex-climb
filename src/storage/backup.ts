@@ -40,6 +40,7 @@ const isRide = (r: unknown): r is Ride =>
 function tidy(ride: Ride): Ride {
   const out = { ...ride };
   if (out.stravaId !== undefined && !/^\d+$/.test(String(out.stravaId))) delete out.stravaId;
+  if (out.intervalsId !== undefined && !/^i?\d+$/.test(String(out.intervalsId))) delete out.intervalsId;
   const png = (v: unknown) => typeof v === 'string' && v.startsWith('data:image/png;base64,');
   if (out.pictures && !(png(out.pictures.square) && png(out.pictures.wide))) delete out.pictures;
   return out;

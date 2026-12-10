@@ -83,6 +83,19 @@ No trainer at hand? Open <http://localhost:5173/?mock>.
 | `npm run app` | Build and open the desktop app |
 | `npm run dist:mac` / `dist:win` | Make the installers (see [Desktop app](#desktop-app)) |
 
+## Intervals.icu (optional)
+
+Off until you connect it, and it works in the browser and the desktop app.
+
+1. On intervals.icu, open **Settings → Developer settings** and note your athlete ID and API key.
+2. In the app, open **SETTINGS → Connections**, enter both and press **SAVE AND CHECK**.
+
+You can then send a finished ride from the results screen, put a workout from the builder or the
+calendar on your Intervals.icu calendar, and ride the workouts planned there for the next 14 days
+(**CALENDAR → BROWSE INTERVALS.ICU CALENDAR**). Treat the API key like a password: it gives access
+to your Intervals.icu account. **DISCONNECT INTERVALS.ICU** deletes it from the device. Not
+affiliated with Intervals.icu.
+
 ## Importing .zwo files and building workouts
 
 - Drop `.zwo` files anywhere on the window, or use **IMPORT .ZWO**.
