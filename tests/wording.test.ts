@@ -51,7 +51,7 @@ describe('wording', () => {
         for (const word of banned(text)) hits.push(`${file}: "${word}" in "${text.slice(0, 80)}"`);
       }
     }
-    for (const file of ['index.html', 'README.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'docs/pairing-problems.md', 'electron-builder.yml', 'package.json']) {
+    for (const file of ['index.html', 'README.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'docs/pairing-problems.md', 'docs/training-science.md', 'electron-builder.yml', 'package.json']) {
       readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
         // The test tool that reads our exports is a development package, not something shown.
         if (file === 'package.json' && line.includes('@garmin/fitsdk')) return;
