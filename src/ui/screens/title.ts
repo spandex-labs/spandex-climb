@@ -1,7 +1,7 @@
 import type { App } from '../../app';
 import { SCENERY_LIST } from '../../game/scenery';
 import { button, el } from '../dom';
-import { levelBar } from '../levelPanel';
+import { levelBadge } from '../levelPanel';
 
 /** Previous and next arrows around the scene's name; the backdrop changes as you flip. */
 function scenePicker(app: App): HTMLElement {
@@ -45,7 +45,10 @@ export function titleScreen(app: App): HTMLElement {
     button('TRAINING PLANS', () => app.go('plans')),
     button('WORKOUT BUILDER', () => app.go('builder')),
     button('FTP TEST', () => app.go('tests')),
-    button('LOCKER ROOM', () => app.go('locker')),
+    button('LOCKER ROOM', () => {
+      app.lockerTab = 'wear';
+      app.go('locker');
+    }),
     button('HISTORY', () => app.go('history')),
     button('FITNESS', () => {
       app.fitnessFrom = 'title';
@@ -55,7 +58,10 @@ export function titleScreen(app: App): HTMLElement {
     button('ABOUT', () => app.go('about')),
     // Who is riding is a switch rather than a section, so it sits below the menu.
     button(`RIDER: ${app.rider.name}  ·  FTP ${app.rider.ftp} W`, () => app.go('riders'), 'small rider-switch'),
-    app.settings.arcade.levels && app.rider.glitter !== null ? levelBar(app.rider.glitter) : null,
+    app.settings.arcade.levels && app.rider.glitter !== null ? levelBadge(app.rider.glitter, () => {
+      app.lockerTab = 'level';
+      app.go('locker');
+    }) : null,
     scenePicker(app),
   );
 }

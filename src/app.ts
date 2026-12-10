@@ -50,7 +50,7 @@ import { resultsScreen, type ResultsData } from './ui/screens/results';
 import { lockerScreen } from './ui/screens/locker';
 import { Dancer } from './game/dancer';
 import { drawLockerRoom } from './game/lockerRoom';
-import { completed, lookOf, lookWith, winItem, type Slot } from './game/wardrobe';
+import { completed, lookOf, winItem } from './game/wardrobe';
 import { settingsScreen, type SettingsTab } from './ui/screens/settings';
 import { plannerScreen, type PlannerState } from './ui/screens/planner';
 import { importFiles, setupScreen } from './ui/screens/setup';
@@ -131,8 +131,8 @@ export class App {
   planner: PlannerState | null = null;
   /** Your own plan being laid out. */
   board: BoardState | null = null;
-  /** Things in the locker room being looked at but not won yet. */
-  tryOn: Partial<Record<Slot, string>> = {};
+  /** Which half of the locker room is open. */
+  lockerTab: 'wear' | 'level' = 'wear';
   results: ResultsData | null = null;
   /** Connection problem to show on screen. */
   alert = '';
@@ -911,7 +911,7 @@ export class App {
   private paint(fps: number): void {
     const ctx = this.ctx;
     if (this.screen === 'locker') {
-      drawLockerRoom(ctx, this.dancer, lookWith(this.rider.wardrobe, this.tryOn));
+      drawLockerRoom(ctx, this.dancer, lookOf(this.rider.wardrobe));
       return;
     }
     this.scene.draw(ctx);

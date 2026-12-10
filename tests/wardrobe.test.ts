@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Dancer, MOVES } from '../src/game/dancer';
-import { BARE, completed, ITEMS, lookOf, lookWith, owned, parseWardrobe, PRIZES, SLOTS, surprise, winItem, wornItem, type Wardrobe } from '../src/game/wardrobe';
+import { BARE, completed, ITEMS, lookOf, owned, parseWardrobe, PRIZES, SLOTS, surprise, winItem, wornItem, type Wardrobe } from '../src/game/wardrobe';
 import { parseSettings } from '../src/storage/settings';
 
 const empty = (): Wardrobe => ({ won: [], worn: {} });
@@ -9,7 +9,6 @@ describe('locker room', () => {
   it('has something to wear in every slot from the start, but puts nothing on unasked', () => {
     for (const slot of SLOTS) expect(owned(empty(), slot, false).length).toBeGreaterThan(0);
     expect(wornItem(empty(), 'glasses', false)).toBe(BARE.glasses);
-    expect(lookWith(empty(), { glasses: ITEMS.glasses[5].id }).glasses).toBe(ITEMS.glasses[5].look);
   });
 
   it('wins one new item at a time until there is nothing left', () => {

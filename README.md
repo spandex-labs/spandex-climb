@@ -225,7 +225,9 @@ on under **LOCKER ROOM**, where the rider dances to the music in the changing ro
 move. A ride counts when you finish it, ride at least 80 % of a workout, or free-ride for 10 minutes.
 Each rider profile has its own locker.
 Everybody starts with three jerseys, shorts, socks and shoes and one of everything else; the rest has
-to be won. The arrows also show what there is to win, marked 🔒, on the rider: to look at, not to wear.
+to be won. The arrows show what you own; what there is to
+win stays a surprise. **LEVEL AND BADGES** there tells how far you are, as does the level at the top left
+of the menu: point at it for more, click it to go there.
 
 To show everything without winning it, set `UNLOCK_ALL` to `true` in `src/config.ts`.
 

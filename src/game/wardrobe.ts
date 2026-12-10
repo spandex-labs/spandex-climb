@@ -393,15 +393,6 @@ export function lookOf(wardrobe: Wardrobe): Look {
   return Object.fromEntries(SLOTS.map((slot) => [slot, wornItem(wardrobe, slot).look])) as unknown as Look;
 }
 
-/** The same with some things only tried on, won or not. */
-export const lookWith = (wardrobe: Wardrobe, tried: Partial<Record<Slot, string>>): Look => ({
-  ...lookOf(wardrobe),
-  ...Object.fromEntries(SLOTS.flatMap((slot) => {
-    const item = (ITEMS[slot] as Item[]).find((i) => i.id === tried[slot]);
-    return item ? [[slot, item.look]] : [];
-  })),
-});
-
 export const DEFAULT_LOOK = lookOf({ won: [], worn: {} });
 
 /** One item not yet won, every one of them equally likely; null once the locker is full. */
