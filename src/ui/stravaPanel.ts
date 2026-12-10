@@ -11,8 +11,8 @@ import { downloadPicture, ensurePictures } from './ridePicturePanel';
 /** Strava's public API cannot attach photos, so that one step is the rider's. */
 const PHOTO_HINT = 'To add the picture: open the activity on Strava, then Edit activity → Add photos.';
 
-const link = (label: string, href: string) =>
-  el('a', { class: 'button', href, target: '_blank', rel: 'noopener' }, label);
+const link = (label: string, href: string, cls = '') =>
+  el('a', { class: `button ${cls}`, href, target: '_blank', rel: 'noopener' }, label);
 
 /**
  * With a ride: offers to upload it. Without: shows the connection (settings screen).
@@ -110,7 +110,7 @@ export function stravaPanel(app: App, ride: Ride | null): HTMLElement {
         actions.replaceChildren();
         text.textContent = `Strava not configured. ${hint ?? ''}`;
       } else if (!connected) {
-        actions.replaceChildren(link('CONNECT STRAVA', stravaLogin(rider)));
+        actions.replaceChildren(link('CONNECT STRAVA', stravaLogin(rider), 'primary'));
         text.textContent = ride ? '' : 'Not connected.';
       } else if (ride) {
         actions.replaceChildren(button('SHARE TO STRAVA', () => confirmUpload(ride), 'primary'));

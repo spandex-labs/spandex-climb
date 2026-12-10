@@ -281,7 +281,7 @@ export function setupScreen(app: App): HTMLElement {
         'div',
         { class: 'row' },
         toggle,
-        el('span', { class: 'status' }, on ? "The game's soundtrack is silent; effects stay on. Volumes are under SETTINGS." : "The game plays its own soundtrack. Switch this on to hear yours instead."),
+        el('span', { class: 'status' }, on ? "The game's soundtrack is silent; effects stay on. Volumes are under SETTINGS → SOUND." : "The game plays its own soundtrack. Switch this on to hear yours instead."),
       ),
     );
   };

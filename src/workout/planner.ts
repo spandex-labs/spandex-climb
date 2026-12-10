@@ -73,7 +73,7 @@ export const EASY_SHARE = 0.6;
 const TAPER_SHARES = { 1: [0.5], 2: [0.6, 0.45] };
 /** Weeks before a beginner meets anything above threshold. */
 export const GENTLE_WEEKS = 4;
-export const MIN_DAYS = 2;
+export const MIN_DAYS = 1;
 export const maxDays = (level: Level) => Math.min(6, 7 - MIN_REST[level]);
 export const MIN_HOURS = 1;
 export const MAX_HOURS = 15;
@@ -142,7 +142,7 @@ export const WHY: Record<CategoryId, string> = {
 
 const lastWhere = <T>(list: T[], test: (item: T) => boolean) => list.reduce((found, item, i) => (test(item) ? i : found), -1);
 
-const DAY_SETS: Record<number, number[]> = { 2: [1, 5], 3: [1, 3, 5], 4: [1, 2, 3, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
+const DAY_SETS: Record<number, number[]> = { 1: [5], 2: [1, 5], 3: [1, 3, 5], 4: [1, 2, 3, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
 const count = (r: PlanRequest) => Math.max(MIN_DAYS, Math.min(maxDays(r.level), Math.round(r.days)));
 
 /** Which day gets what in a full week, with every safety rule applied. */
@@ -349,6 +349,7 @@ export function planNotes(r: PlanRequest, weeks: PlannedWeek[]): string[] {
   if (r.load === null) notes.push('No recent rides to go by, so it starts carefully.');
   if (r.event && weeks.length < 4) notes.push('The event is close. There is little time to get fitter, so this keeps you fresh.');
   if (r.goal === 'weight' && r.hours < 2.5) notes.push('Studies saw worthwhile changes from about 2.5 hours a week. Build up to it if you can.');
+  if (count(r) === 1) notes.push('One ride a week is a fine start. A second one would help more than a longer one.');
   const planned = weeks.find((w) => w.kind === 'full');
   if (planned && planned.sessions.length < count(r) && !Object.keys(r.template).length) notes.push('Some rides were left out to fit your hours.');
   return notes;

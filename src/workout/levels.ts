@@ -67,3 +67,15 @@ export function levelAt(glitter: number): Level {
   while (into >= step(level)) into -= step(level++);
   return { level, name: TITLES.filter(([from]) => from <= level).pop()![1], into, needed: step(level) };
 }
+
+/** The rider's level in the middle of a ride. `before` is the glitter from earlier rides. */
+export function levelDuring(before: number, earned: number): { now: Level; began: number; risen: boolean } {
+  const start = levelAt(before);
+  const now = levelAt(before + earned);
+  const risen = now.level > start.level;
+  return { now, began: risen ? 0 : start.into / start.needed, risen };
+}
+
+/** In words, for the rider. */
+export const HOW_LEVELS_WORK =
+  'Every ride of five minutes or more earns glitter: 1 for each minute, 1 for every 2 Load Points, and 25 more on your first three riding days of a week. Kilometres do not count. Glitter makes levels, and every level wins something for the locker room.';

@@ -34,7 +34,7 @@ export function welcomeScreen(app: App): HTMLElement {
     el('p', { class: 'status' }, '2. Name: Spandex Climb. Category: any. Website: http://localhost'),
     el('p', { class: 'status' }, '3. Set "Authorization Callback Domain" to: localhost (no http, no port)'),
     el('p', { class: 'status' }, '4. Accept the agreement, then copy the Client ID and Client Secret here. They stay on this computer.'),
-    el('p', { class: 'status' }, '5. After SAVE: SETTINGS → CONNECT STRAVA, and leave the upload box ticked.'),
+    el('p', { class: 'status' }, '5. After SAVE: SETTINGS → CONNECT → CONNECT STRAVA, and leave the upload box ticked.'),
     el('div', { class: 'row' }, el('a', { class: 'button', href: 'https://www.strava.com/settings/api', target: '_blank', rel: 'noopener' }, 'OPEN MY API PAGE')),
     el('div', { class: 'form' }, el('label', { class: 'field' }, 'Client ID', id), el('label', { class: 'field' }, 'Client secret', secret)),
     status,

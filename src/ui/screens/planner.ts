@@ -139,12 +139,12 @@ export function plannerScreen(app: App): HTMLElement {
     b.setAttribute('aria-pressed', String(on));
     return b;
   };
-  /** A row of short choices; one that is not possible is greyed out. */
-  const chips = (values: number[], value: number, unit: string, pick: (v: number) => void, possible: (v: number) => boolean = () => true) =>
+  /** A row of short choices. */
+  const chips = (values: number[], value: number, unit: string, pick: (v: number) => void) =>
     el('div', { class: 'row picks', role: 'group' }, ...[...new Set([...values, value])].sort((a, b) => a - b).map((v) => {
-      const b = card(String(v), unit, v === value, () => pick(v));
-      b.setAttribute('aria-label', `${v} ${unit}`);
-      b.disabled = !possible(v);
+      const one = v <= 1 ? unit.slice(0, -1) : unit;
+      const b = card(v % 1 ? `${Math.floor(v) || ''}½` : String(v), one, v === value, () => pick(v));
+      b.setAttribute('aria-label', `${v} ${one}`);
       return b;
     }));
 
@@ -195,10 +195,10 @@ export function plannerScreen(app: App): HTMLElement {
     const days = Array.from({ length: maxDays(r.level) - MIN_DAYS + 1 }, (_, i) => MIN_DAYS + i);
     return [
       el('h2', {}, 'How many days a week can you ride?'),
-      chips(days, r.days, 'days', (d) => set({ days: d, hours: Math.max(r.hours, d / 2), template: {} })),
+      chips(days, r.days, 'days', (d) => set({ days: d, hours: Math.max(r.hours, [0.5, 1, 1.5, 2, 3][d - 1] ?? d / 2), template: {} })),
       el('h2', {}, 'How many hours in all?'),
-      chips([2, 3, 4, 5, 6, 8, 10, 12, 15], r.hours, 'hours', (hours) => set({ hours }), (h) => h >= r.days / 2),
-      el('p', { class: 'status' }, 'The most you have in a full week. The plan may stay below it, and easy weeks always do.'),
+      chips([0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15], r.hours, 'hours', (hours) => set(r.days > hours * 2 ? { hours, days: hours * 2, template: {} } : { hours })),
+      el('p', { class: 'status' }, 'The most you have in a full week. The plan may stay below it. No ride is shorter than half an hour, so little time means fewer days.'),
     ];
   };
 
@@ -320,7 +320,7 @@ export function plannerScreen(app: App): HTMLElement {
 
     return [
       el('h2', {}, 'Here is your plan'),
-      el('p', {}, `${weeks.length} weeks, ${r.days} rides a week, starting ${keyDate(r.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. It builds up gently, with easy weeks and rest days in between.`),
+      el('p', {}, `${weeks.length} weeks, ${r.days === 1 ? 'one ride' : `${r.days} rides`} a week, starting ${keyDate(r.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. It builds up gently, with easy weeks and rest days in between.`),
       ...planNotes(r, made).map((n) => el('p', { class: 'status' }, n)),
       loadChart(weeks),
       el('p', { class: 'status legend' }, 'How hard each week is:', ...(['full', 'easy', 'taper'] as const).filter((k) => weeks.some((w) => w.kind === k)).map((k) => {

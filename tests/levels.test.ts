@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { glitterOf, glitterTotal, levelAt } from '../src/workout/levels';
+import { glitterOf, glitterTotal, levelAt, levelDuring } from '../src/workout/levels';
 import { summarize } from '../src/workout/metrics';
 
 let id = 0;
@@ -44,5 +44,12 @@ describe('levels', () => {
       last = level;
     }
     expect(levelAt(-5).level).toBe(1);
+  });
+});
+
+describe('a level during a ride', () => {
+  it('shows what was there before, until a level is won', () => {
+    expect(levelDuring(40, 20)).toMatchObject({ began: 0.5, risen: false, now: { level: 1, into: 60 } });
+    expect(levelDuring(40, 60)).toMatchObject({ began: 0, risen: true, now: { level: 2, into: 20 } });
   });
 });

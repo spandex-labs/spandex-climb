@@ -21,6 +21,7 @@ import { curveChart, dotChart, shareBar } from '../historyCharts';
 import { levelBar } from '../levelPanel';
 import { weekChart } from '../loadCharts';
 import { table } from '../rideAnalysis';
+import { HOW_LEVELS_WORK } from '../../workout/levels';
 import { frame } from './frame';
 
 const TABS = [
@@ -227,6 +228,7 @@ export function historyScreen(app: App): HTMLElement {
     };
     return [
       app.settings.arcade.levels && app.rider.glitter !== null ? levelBar(app.rider.glitter) : null,
+      app.settings.arcade.levels ? el('p', { class: 'status' }, HOW_LEVELS_WORK) : null,
       app.settings.arcade.badges
         ? el('div', { class: 'badges' }, ...BADGES.map((b) => {
             const earned = app.rider.badges[b.id];

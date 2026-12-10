@@ -1,5 +1,5 @@
 /** The rider's level as a name and a bar. */
-import { levelAt, type Glitter } from '../workout/levels';
+import { HOW_LEVELS_WORK, levelAt, type Glitter } from '../workout/levels';
 import { el } from './dom';
 
 export function levelBar(glitter: number): HTMLElement {
@@ -8,7 +8,7 @@ export function levelBar(glitter: number): HTMLElement {
   fill.style.width = `${(100 * into) / needed}%`;
   return el(
     'div',
-    { class: 'level', title: `${into} of ${needed} glitter to level ${level + 1}. Riding earns it: a little for the time, a little for the effort, and extra for your first three days each week.` },
+    { class: 'level', title: `${into} of ${needed} glitter to level ${level + 1}. ${HOW_LEVELS_WORK}` },
     el('span', {}, el('b', {}, `LEVEL ${level}`), ` ${name}`),
     el('div', { class: 'level-bar', role: 'progressbar', 'aria-label': `Level ${level}`, 'aria-valuemin': 0, 'aria-valuemax': needed, 'aria-valuenow': into }, fill),
   );

@@ -15,6 +15,7 @@ import { button, el } from '../dom';
 import { intervalsSend } from '../intervalsPanel';
 import { libraryPanel } from '../libraryPanel';
 import { frame } from './frame';
+import { saveIntoBoard } from './planBoard';
 
 const TYPES: [BlockType, string][] = [
   ['warmup', 'Warm up'],
@@ -294,6 +295,14 @@ export function builderScreen(app: App): HTMLElement {
       app.draftDirty = false;
       return true;
     }
+    // Built for a day of a plan.
+    if (app.board?.slot?.id === draft.id) draft.name = draft.name.trim() || 'My workout';
+    const added = saveIntoBoard(app, draft);
+    if (added !== null) {
+      if (added) app.draftDirty = false;
+      else app.toast('Saving failed: browser storage is not available');
+      return added;
+    }
     // A session of your own plan is saved back into the plan.
     if (planWith(draft.id)) {
       if (!updateSession(draft)) {
@@ -439,6 +448,7 @@ export function builderScreen(app: App): HTMLElement {
           const day = app.scheduleDay;
           app.toast(plan ? `Saved into "${plan.name}"` : `Saved "${draft.name}"${day ? ` for ${day}` : ''}`);
           if (day) return app.go('calendar');
+          if (plan && app.planOpen.editing && app.board?.plan.id === plan.id) return app.go('board');
           await reload();
         }
       }, 'primary'),
@@ -463,7 +473,7 @@ export function builderScreen(app: App): HTMLElement {
     app,
     'BUILDER',
     // Back to the plan when editing one of its sessions.
-    app.planner?.editing?.id === draft.id ? 'planner' : app.scheduleDay ? 'calendar' : planWith(draft.id) ? 'plans' : 'title',
+    app.planner?.editing?.id === draft.id ? 'planner' : app.scheduleDay ? 'calendar' : app.board?.slot?.id === draft.id ? 'board' : !planWith(draft.id) ? 'title' : app.planOpen.editing && app.board ? 'board' : 'plans',
     body,
   );
   view.classList.add('wide', 'builder');

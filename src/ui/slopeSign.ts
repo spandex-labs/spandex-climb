@@ -1,5 +1,5 @@
 /** The ride's slope: a red-triangle road sign for right now, and a line for how it develops. */
-import { drawText } from '../game/font';
+import { drawText, textWidth } from '../game/font';
 import type { Ctx, Pt } from '../game/pixel';
 import { line, poly, rect } from '../game/pixel';
 import { gradeColor } from './profile';
@@ -81,11 +81,13 @@ function graph(ctx: Ctx, x: number, y: number, w: number, h: number, slope: Slop
 }
 
 /** On the right: right below what comes next, and as wide. */
-export const SLOPE_PANEL = { x: 379, y: 46, w: 98, h: 52 };
+export const SLOPE_PANEL = { x: 379, y: 46, w: 98, h: 69 };
 
 export function drawSlope(ctx: Ctx, slope: Slope): void {
   const { x, y, w } = SLOPE_PANEL;
-  sign(ctx, x + 29, y + 3, slope.now);
-  drawText(ctx, `${slope.now.toFixed(1)}%`, x + w - 4, y + 5, { align: 'right', color: gradeColor(slope.now) });
-  graph(ctx, x + 59, y + 18, w - 63, 28, slope);
+  const number = `${slope.now.toFixed(1)}%`;
+  drawText(ctx, number, x + w - 5, y + 5, { scale: 2, align: 'right', color: gradeColor(slope.now) });
+  if (textWidth(number, 2) < 56) drawText(ctx, 'GRADE', x + 5, y + 9, { color: '#b6a4e0' });
+  sign(ctx, x + 29, y + 21, slope.now);
+  graph(ctx, x + 59, y + 28, w - 63, 34, slope);
 }

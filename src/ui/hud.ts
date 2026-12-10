@@ -6,6 +6,7 @@ import type { RideSession } from '../ride';
 import { climbAltitude } from '../workout/climbs';
 import { formatTime, ZONES, zoneIndex } from '../workout/metrics';
 import { Scorer } from '../workout/scoring';
+import { drawLevelMeter, type MeterInfo } from './levelMeter';
 import { climbCursor, drawClimb, drawProfile, gradeColor } from './profile';
 import { drawSlope, SLOPE_PANEL, type Slope } from './slopeSign';
 
@@ -56,6 +57,8 @@ export interface HudInfo {
   kg: number;
   /** Where the mouse is on the picture, in its own pixels. */
   pointer: [number, number] | null;
+  /** The rider's level as it grows in this ride; null when levels are off. */
+  level: MeterInfo | null;
   /** Gap to the ghost; positive means the rider is ahead. */
   ghost: { name: string; metres: number; seconds: number | null; watts: number } | null;
 }
@@ -162,7 +165,8 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
   const mode = !info.control
     ? 'NO ERG CONTROL'
     : target === null
-      ? `${climb ? 'GRADE' : 'SLOPE'} ${ride.roadGrade().toFixed(1)}%`
+      // The grade has its own panel.
+      ? ''
       : `${ride.holdsPower ? 'HARD' : 'ERG'}${ride.flex ? ` ${ride.flex > 0 ? '+' : ''}${ride.flex}%` : ''}`;
   drawText(ctx, mode, 332, 259, { color: CYAN });
 
@@ -176,6 +180,8 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
     if (seconds !== null) drawText(ctx, `${ahead ? '+' : '-'}${Math.abs(seconds).toFixed(1)}S`, 96, top + 17, { align: 'right' });
     drawText(ctx, ahead ? 'AHEAD' : 'BEHIND', 8, top + 29, { color: ahead ? '#3ddc97' : '#ff7a90' });
   }
+
+  if (info.level) drawLevelMeter(ctx, info.level, info.ghost ? 90 : 47, ride.elapsed);
 
   // Workout text messages
   const message = openEnded ? null : engine.message();
@@ -196,8 +202,8 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
   }
 
   if (info.debug) {
-    drawText(ctx, `FPS ${info.fps.toFixed(0)}`, 4, 202, { color: CYAN });
-    drawText(ctx, `SEG ${engine.index} POS ${engine.position.toFixed(0)}`, 4, 212, { color: CYAN });
+    drawText(ctx, `FPS ${info.fps.toFixed(0)}`, 20, 202, { color: CYAN });
+    drawText(ctx, `SEG ${engine.index} POS ${engine.position.toFixed(0)}`, 20, 212, { color: CYAN });
   }
 }
 

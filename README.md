@@ -47,7 +47,7 @@ account, no subscription of its own, and your rides stay on your computer.
 
 1. Open <https://spandex-labs.github.io/spandex-climb/> in Chrome or Edge.
 2. Press **PAIR MY TRAINER** (pedal a few strokes first), or **TRY WITH MOCK TRAINER**.
-3. Set your FTP, weight and name under **SETTINGS**, then press **RIDE**.
+3. Set your FTP, weight and name under **SETTINGS → RIDER**, then press **RIDE**.
 
 The hosted web version **does not upload to Strava**. A Strava application only accepts a limited
 number of athletes (one at first, 10 on request), so one shared application cannot serve everyone,
@@ -70,7 +70,7 @@ npm run dev
 3. Open <http://localhost:5173> in Chrome or Edge.
 
 That is enough to ride: no keys or `.env` file are needed. For uploads, add your own keys under
-**SETTINGS → STRAVA KEYS** ([how to get them](#setting-up-the-strava-api)).
+**SETTINGS → CONNECT → STRAVA KEYS** ([how to get them](#setting-up-the-strava-api)).
 
 No trainer at hand? Open <http://localhost:5173/?mock>.
 
@@ -88,7 +88,7 @@ No trainer at hand? Open <http://localhost:5173/?mock>.
 Off until you connect it, and it works in the browser and the desktop app.
 
 1. On intervals.icu, open **Settings → Developer settings** and note your athlete ID and API key.
-2. In the app, open **SETTINGS → Connections**, enter both and press **SAVE AND CHECK**.
+2. In the app, open **SETTINGS → CONNECT**, enter both and press **SAVE AND CHECK**.
 
 You can then send a finished ride from the results screen, put a workout from the builder or the
 calendar on your Intervals.icu calendar, and ride the workouts planned there for the next 14 days
@@ -116,11 +116,11 @@ affiliated with Intervals.icu.
   and why, a careful rise in load, easy weeks, rest days and a taper before an event. Any workout and
   any day can be changed before you save. **MAKE A NEW ONE LIKE IT** starts again from the same answers. When you miss rides or your fitness moves, the app offers to adjust the weeks to come; it
   never does so unasked. The rules are in `docs/training-science.md`.
-- **Your own plans:** **BUILD MY OWN** for an empty one, or **MAKE MY OWN COPY** of a built-in one. Add weeks, then
-  fill them from the workout list, by uploading or dropping `.zwo` files, or with **NEW WORKOUT**
-  (opens the builder; SAVE writes back into the plan). Drag sessions to reorder, also between
-  weeks. Own plans are shared by all riders; each rider has their own progress. They are kept in
-  this browser only.
+- **Your own plans:** **BUILD MY OWN**, or **MAKE MY OWN COPY** of a built-in one, opens a board of weeks
+  and days with the workout library beside it. Choose a day and then a workout, or drag workouts and
+  `.zwo` files onto days. **EDIT FIRST** changes a workout on its way in, **+ NEW WORKOUT** builds one,
+  **SURPRISE ME** picks one. Copy weeks, undo, and see hints about hard days in a row or jumps in load.
+  Own plans are shared by all riders; each rider has their own progress. They stay in this browser.
 - Load Points in the setup and builder screens is an estimate; free ride counts as 60 % FTP.
 
 ## Using the app
@@ -129,7 +129,7 @@ affiliated with Intervals.icu.
 
 The **◀ ▶** box on the title screen changes the scene.
 
-Menu → connect trainer (or **SETTINGS → TRAINER**) → pick scenery, ride mode, ghost and workout →
+Menu → connect trainer (or **CONNECT TRAINER**) → pick scenery, ride mode, ghost and workout →
 3-2-1 → ride → results. The screen is kept awake during a ride.
 
 | Key | Action |
@@ -173,12 +173,14 @@ Chosen on the ride screen; the last choice is remembered per rider.
 
 ### Extras
 
-Switch these on or off under **SETTINGS**. Levels are on to begin with, the others off.
+Switch these on or off under **SETTINGS → EXTRAS**. Levels are on to begin with, the others off.
 
 - **Day and night** over the length of the ride, with city lights after dark.
 - **Badges**, shown under **HISTORY**.
 - **Levels.** Every ride of five minutes or more earns glitter: one for each minute (at most 180), one
   for every two Load Points (at most 75), and 25 extra on your first three riding days of a week.
+  The bar up the left of the ride screen fills from your last level to the next: teal from before, yellow
+  from this ride, starting once it is five minutes old.
   Glitter makes levels, and every new level wins something for the locker room. Turning up often
   counts for more than going hard.
 
@@ -334,14 +336,14 @@ rate, so treat it as an estimate and re-test now and then.
 Rides are recorded at 1 Hz and kept under **HISTORY**. **.FIT** downloads a file you can
 upload to other training sites; for Strava there is a button (see below). A ride in progress is saved every 30 seconds, so a
 crash loses little. Clearing the browser's site data deletes history and saved workouts,
-so export what you want to keep (**SETTINGS → EXPORT ALL DATA** saves everything).
+so export what you want to keep (**SETTINGS → DATA → EXPORT ALL DATA** saves everything).
 
 ## Music
 
 You can ride to your own music: play it in any other app, on this computer or another device. Switch
-on **MY OWN MUSIC** on the ride setup screen, or under **SETTINGS → Music**. The game's soundtrack
+on **MY OWN MUSIC** on the ride setup screen, or under **SETTINGS → SOUND**. The game's soundtrack
 then stays silent, while the sound effects (countdown and interval beeps, the finish, the bell) carry on.
-**Music volume** and **Effects volume** have a slider each under **SETTINGS**, and are remembered.
+**Music volume** and **Effects volume** have a slider each under **SETTINGS → SOUND**, and are remembered.
 
 The app leaves your keyboard's media keys alone, so play, pause and skip still reach your music
 app. **M** mutes only the game.
@@ -391,9 +393,9 @@ Only do this for a copy you built yourself or got from someone you trust.
 ### First start, Bluetooth and data
 
 - The app asks for your Strava client ID and secret once (**NOT NOW** is fine; later under
-  **SETTINGS → STRAVA KEYS**). In your Strava API settings the callback domain stays `localhost`.
+  **SETTINGS → CONNECT → STRAVA KEYS**). In your Strava API settings the callback domain stays `localhost`.
   Sign-in opens in your normal browser.
-- **SETTINGS → TRAINER → PAIR** shows the app's own device list. Pick the name printed on your
+- **CONNECT TRAINER → PAIR** shows the app's own device list. Pick the name printed on your
   trainer or strap. On a Mac, allow Bluetooth when asked (later: System Settings → Privacy &
   Security → Bluetooth).
 - Keys, Strava tokens, rides, workouts and settings are kept in
@@ -403,9 +405,9 @@ Only do this for a copy you built yourself or got from someone you trust.
 
 ### Moving your data
 
-1. Where your data is now (for example Chrome at `localhost:5173`): **SETTINGS → EXPORT ALL DATA**.
+1. Where your data is now (for example Chrome at `localhost:5173`): **SETTINGS → DATA → EXPORT ALL DATA**.
    This saves `spandex-climb-backup-<date>.json`.
-2. In the desktop app: **SETTINGS → IMPORT DATA**, choose that file and press **IMPORT**.
+2. In the desktop app: **SETTINGS → DATA → IMPORT DATA**, choose that file and press **IMPORT**.
 
 The file holds riders and their settings, rides with their pictures, workouts, your own plans, the
 calendar, badges and imported ghosts. Strava keys and sign-in are **not** in it, so connect Strava
@@ -453,7 +455,7 @@ Treat the secret like a password: do not put it in chats, screenshots or a publi
 
 ### 3. Give them to the app
 
-Open **SETTINGS → STRAVA KEYS**, paste both and press **SAVE**. No restart is needed. The keys are
+Open **SETTINGS → CONNECT → STRAVA KEYS**, paste both and press **SAVE**. No restart is needed. The keys are
 stored on your computer only: in `.env.strava-keys` in the app folder (or the desktop app's data
 folder). The secret is never shown again and is sent nowhere except to Strava when you sign in.
 
@@ -465,7 +467,7 @@ The same Strava application works for the local and desktop versions, because bo
 
 ### 4. Connect
 
-**SETTINGS → CONNECT STRAVA**, leave the upload permission ticked and press **Authorize**.
+**SETTINGS → CONNECT → CONNECT STRAVA**, leave the upload permission ticked and press **Authorize**.
 
 ### A second person
 
@@ -474,7 +476,7 @@ API settings page (Strava says it raises the limit to 10 athletes).
 
 ## Uploading to Strava
 
-1. **SETTINGS → CONNECT STRAVA** (also offered on the results screen). Strava opens in a new
+1. **SETTINGS → CONNECT → CONNECT STRAVA** (also offered on the results screen). Strava opens in a new
    tab, so your trainer stays connected. Leave the upload permission ticked, authorize, and
    close that tab.
 2. On a results screen, or **HISTORY → VIEW**, press **SHARE TO STRAVA**. Check or edit the name
@@ -496,7 +498,7 @@ this browser (otherwise Strava offers that one), then press **CONNECT STRAVA**. 
 | Problem | What to try |
 | --- | --- |
 | Strava shows "Bad Request" or "redirect_uri invalid" | Check the callback domain is `localhost` and the client ID is right. |
-| "Strava refused the sign-in" | Check the client secret: enter it again under **SETTINGS → STRAVA KEYS**. |
+| "Strava refused the sign-in" | Check the client secret: enter it again under **SETTINGS → CONNECT → STRAVA KEYS**. |
 | "Open the app at http://localhost:5173" | Use that exact address, not `127.0.0.1`. |
 | Upload fails from 2027 | Strava is moving its API to `https://api-v3.strava.com` (from 4 January 2027). Change `API` in `server/strava.ts`. |
 
@@ -505,7 +507,7 @@ this browser (otherwise Strava offers that one), then press **CONNECT STRAVA**. 
 - ANT+ is not possible in a browser. Use Bluetooth.
 - Hard mode calibration has only been tried on the mock trainer.
 - Your data lives in one browser at one address. The web version, the local version and the desktop
-  app each have their own; move it with **SETTINGS → EXPORT ALL DATA** and **IMPORT DATA**.
+  app each have their own; move it with **SETTINGS → DATA → EXPORT ALL DATA** and **IMPORT DATA**.
 - The installers are not signed, and the Windows one has not been tested on Windows.
 - Strava is moving its API address in 2027, see the table above.
 

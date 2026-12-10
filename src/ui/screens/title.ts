@@ -39,6 +39,8 @@ export function titleScreen(app: App): HTMLElement {
       if (app.trainerReady) app.go('setup');
       else app.openTrainer('title');
     }, 'primary'),
+    // Nothing works without one, so it comes right after RIDE.
+    button(app.trainerReady ? `● ${app.trainer!.name} connected` : 'CONNECT TRAINER', () => app.openTrainer('title'), app.trainerReady ? 'linked' : 'connect-now'),
     button('CALENDAR', () => app.go('calendar')),
     button('TRAINING PLANS', () => app.go('plans')),
     button('WORKOUT BUILDER', () => app.go('builder')),
@@ -51,7 +53,6 @@ export function titleScreen(app: App): HTMLElement {
     }),
     button('SETTINGS', () => app.go('settings')),
     button('ABOUT', () => app.go('about')),
-    el('p', { class: 'status' }, app.trainerReady ? `${app.trainer!.name} connected` : 'No trainer connected'),
     // Who is riding is a switch rather than a section, so it sits below the menu.
     button(`RIDER: ${app.rider.name}  ·  FTP ${app.rider.ftp} W`, () => app.go('riders'), 'small rider-switch'),
     app.settings.arcade.levels && app.rider.glitter !== null ? levelBar(app.rider.glitter) : null,

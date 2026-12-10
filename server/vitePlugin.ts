@@ -22,7 +22,7 @@ export function strava(root: string): Plugin {
       return clientId && clientSecret ? { clientId, clientSecret } : null;
     };
     // Never log the values.
-    if (!current()) console.log('Strava not configured, uploads are off. To turn them on, use SETTINGS → STRAVA KEYS in the app.');
+    if (!current()) console.log('Strava not configured, uploads are off. To turn them on, use SETTINGS → CONNECT → STRAVA KEYS in the app.');
 
     const handle = withKeyForm({
       path: saved,
@@ -30,7 +30,7 @@ export function strava(root: string): Plugin {
       current,
       build: () => {
         const keys = current();
-        if (!keys) return notConfigured('Add your own keys under SETTINGS → STRAVA KEYS.');
+        if (!keys) return notConfigured('Add your own keys under SETTINGS → CONNECT → STRAVA KEYS.');
         // One token file per rider.
         return createStravaHandler({ ...keys, redirectUri }, (rider) =>
           fileStore(`${root}.env.strava-tokens${rider === FIRST_RIDER ? '' : `-${rider}`}`));

@@ -9,7 +9,7 @@ import { planAdvice } from '../planAdvice';
 import { profileCanvas } from '../profile';
 import { frame } from './frame';
 import { plannerState } from './planner';
-import { deleteButton, planEditor } from './planEditor';
+import { deleteButton, openBoard } from './planBoard';
 
 export function plansScreen(app: App): HTMLElement {
   const rider = app.rider;
@@ -18,33 +18,6 @@ export function plansScreen(app: App): HTMLElement {
 
   const mark = (id: string) => {
     for (const item of list.querySelectorAll('button')) item.classList.toggle('on', item.dataset.id === id);
-  };
-
-  /** Opens the editor for one of your own plans. */
-  const edit = (plan: Plan) => {
-    app.planOpen = { id: plan.id, editing: true };
-    fillList();
-    mark(plan.id);
-    planEditor(
-      app,
-      plan,
-      detail,
-      () => {
-        fillList();
-        show(plan);
-      },
-      () => {
-        fillList();
-        show(allPlans()[0]);
-      },
-    );
-  };
-
-  /** Saves a new or copied plan and opens it for editing. */
-  const create = (from?: Plan) => {
-    const plan = newPlan(from);
-    if (!savePlan(plan)) app.toast('Saving failed: browser storage is not available');
-    else edit(plan);
   };
 
   const show = (plan: Plan, switching = false) => {
@@ -92,7 +65,7 @@ export function plansScreen(app: App): HTMLElement {
             app.go('planner');
           })
         : null,
-      plan.custom ? button('EDIT PLAN', () => edit(plan)) : button('MAKE MY OWN COPY', () => create(plan)),
+      plan.custom ? button('EDIT PLAN', () => openBoard(app, plan)) : button('MAKE MY OWN COPY', () => openBoard(app, newPlan(plan))),
       plan.custom
         ? deleteButton(app, plan, () => {
             fillList();
@@ -175,7 +148,7 @@ export function plansScreen(app: App): HTMLElement {
     const plans = allPlans();
     list.replaceChildren(
       choice('MAKE ME A PLAN', 'Three questions, and the app makes it for you', () => app.go('planner'), 'primary'),
-      choice('BUILD MY OWN', 'An empty plan to fill in yourself', () => create()),
+      choice('BUILD MY OWN', 'Choose the days and workouts yourself', () => openBoard(app, newPlan())),
       ...(plans.some((p) => p.custom) ? group('My plans', plans.filter((p) => p.custom)) : []),
       ...group('Ready-made plans', plans.filter((p) => !p.custom && p.weeks.length > 1)),
       ...group('Ready-made weeks', plans.filter((p) => !p.custom && p.weeks.length === 1)),
@@ -184,8 +157,7 @@ export function plansScreen(app: App): HTMLElement {
   fillList();
   // Return to whatever was open, e.g. after editing a session in the builder.
   const open = allPlans().find((p) => p.id === (app.planOpen.id || rider.plan?.id)) ?? allPlans()[0];
-  if (app.planOpen.editing && open.custom) edit(open);
-  else show(open);
+  show(open);
 
   const calendar = el(
     'div',

@@ -5,7 +5,10 @@ import { intervalsSettings } from '../intervalsPanel';
 import { button, el } from '../dom';
 import { stravaPanel } from '../stravaPanel';
 import { HOSTED } from '../../storage/strava';
+import { HOW_LEVELS_WORK } from '../../workout/levels';
 import { frame } from './frame';
+
+export type SettingsTab = 'connect' | 'rider' | 'ride' | 'sound' | 'look' | 'data';
 
 export function settingsScreen(app: App): HTMLElement {
   const rider = app.rider;
@@ -121,18 +124,25 @@ export function settingsScreen(app: App): HTMLElement {
       app.persist();
     },
   });
-  return frame(
-    app,
-    'SETTINGS',
-    'title',
-    el('h2', {}, 'Trainer and sensors'),
-    el(
-      'div',
-      { class: 'row' },
-      button('TRAINER', () => app.openTrainer('settings'), 'primary'),
-      el('span', { class: 'status' }, app.trainerReady ? `${app.trainer!.name} connected` : 'No trainer connected'),
-    ),
-    el('h2', {}, `Rider: ${rider.name}`),
+  const connection = (title: string, text: string, ...parts: (HTMLElement | null)[]) =>
+    el('section', { class: 'connection' }, el('div', { class: 'row' }, el('h2', {}, title), el('span', { class: 'status' }, text)), ...parts);
+  const ready = app.trainerReady;
+
+  const PAGES: Record<SettingsTab, [string, () => (HTMLElement | null)[]]> = {
+    connect: ['Connect', () => [
+      connection('Trainer and sensors', 'Your smart trainer and heart-rate strap.',
+        el(
+          'div',
+          { class: 'row' },
+          button(ready ? 'TRAINER AND SENSORS' : 'CONNECT TRAINER', () => app.openTrainer('settings'), ready ? '' : 'primary'),
+          el('span', { class: ready ? 'linked' : 'status' }, ready ? `${app.trainer!.name} connected` : 'No trainer connected'),
+        )),
+      connection('Strava', `Share ${rider.name}'s rides. Optional.`,
+        stravaPanel(app, null),
+        HOSTED ? null : el('div', { class: 'row' }, button('STRAVA KEYS', () => app.go('welcome'), 'small'))),
+      connection('Intervals.icu', `Send ${rider.name}'s rides and workouts. Optional.`, intervalsSettings(app)),
+    ]],
+    rider: ['Rider', () => [
     el(
       'div',
       { class: 'form' },
@@ -148,7 +158,8 @@ export function settingsScreen(app: App): HTMLElement {
     el('p', { class: 'status' }, 'Heart-rate adjustment: once your FTP is six weeks old, steady rides of the last three weeks are compared with those from just after it was set. It needs a heart-rate strap, at least three suitable rides in each period, and moves at most 5 % at a time.'),
     el('p', { class: 'status' }, 'Slope feel only changes how heavy the trainer feels. 100 is the full gradient; speed and times always use it.'),
     el('div', { class: 'row' }, button('SWITCH RIDER', () => app.go('riders'))),
-    el('h2', {}, 'Ride modes'),
+    ]],
+    ride: ['Riding', () => [
     el(
       'div',
       { class: 'form' },
@@ -158,7 +169,8 @@ export function settingsScreen(app: App): HTMLElement {
       el('label', { class: 'field' }, 'Hard mode resistance', calibration, calibrationValue),
     ),
     el('p', { class: 'status' }, 'If Hard mode feels too light at the target cadence, raise the resistance; if too heavy, lower it. It is applied from the next change of target.'),
-    el('h2', {}, 'Music'),
+    ]],
+    sound: ['Sound', () => [
     el(
       'div',
       { class: 'form' },
@@ -168,7 +180,8 @@ export function settingsScreen(app: App): HTMLElement {
       el('label', { class: 'field' }, 'Mute everything (M)', muted),
     ),
     el('p', { class: 'status' }, "My own music silences the game's soundtrack. Countdown beeps and the other effects stay."),
-    el('h2', {}, 'Extras'),
+    ]],
+    look: ['Extras', () => [
     el(
       'div',
       { class: 'form' },
@@ -176,15 +189,29 @@ export function settingsScreen(app: App): HTMLElement {
       arcade('Badges', 'badges'),
       arcade('Levels', 'levels'),
     ),
-    el('h2', {}, `Connections for ${rider.name}`),
-    el('h3', {}, 'Strava'),
-    stravaPanel(app, null),
-    HOSTED ? null : el('div', { class: 'row' }, button('STRAVA KEYS', () => app.go('welcome'))),
-    el('h3', {}, 'Intervals.icu'),
-    intervalsSettings(app),
-    el('h2', {}, 'Your data'),
-    dataPanel(app),
-    el('h2', {}, 'Screen'),
-    el('div', { class: 'form' }, toggle('Scanlines (L)', 'scanlines'), toggle('Debug / FPS counter (F3 or `)', 'debug')),
-  );
+      el('p', { class: 'status' }, HOW_LEVELS_WORK),
+      el('h2', {}, 'Screen'),
+      el('div', { class: 'form' }, toggle('Scanlines (L)', 'scanlines'), toggle('Debug / FPS counter (F3 or `)', 'debug')),
+    ]],
+    data: ['Data', () => [dataPanel(app)]],
+  };
+
+  const tabs = el('div', { class: 'row tabs', role: 'tablist', 'aria-label': 'Settings' });
+  const page = el('div', { class: 'settings-page', role: 'tabpanel' });
+  const draw = () => {
+    tabs.replaceChildren(...(Object.keys(PAGES) as SettingsTab[]).map((id) => {
+      const on = app.settingsTab === id;
+      const b = button(id === 'rider' ? `Rider: ${rider.name}` : PAGES[id][0], () => {
+        app.settingsTab = id;
+        draw();
+        tabs.querySelector<HTMLElement>('.on')?.focus();
+      }, on ? 'on' : '');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(on));
+      return b;
+    }));
+    page.replaceChildren(...PAGES[app.settingsTab][1]().filter((x): x is HTMLElement => x !== null));
+  };
+  draw();
+  return frame(app, 'SETTINGS', 'title', tabs, page);
 }

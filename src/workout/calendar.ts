@@ -48,6 +48,9 @@ export function monthGrid(year: number, month: number): string[] {
 /** Which weekdays carry the sessions, depending on how many there are. */
 const DAYS: number[][] = [[], [5], [1, 5], [1, 3, 5], [1, 2, 3, 5], [0, 1, 3, 4, 5], [0, 1, 2, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6]];
 
+/** The weekdays for this many sessions. */
+export const spreadDays = (sessions: number): number[] => DAYS[Math.min(7, sessions)];
+
 /** Week one starts this Monday if the week is still young, otherwise next Monday. */
 export function planStart(today: string): string {
   const day = weekday(today);
@@ -76,7 +79,7 @@ export function syncPlan(entries: CalendarEntry[], plan: Plan | null, today: str
   }
   const out = [...kept];
   plan.weeks.forEach((week, w) => {
-    const days = DAYS[Math.min(7, week.sessions.length)];
+    const days = spreadDays(week.sessions.length);
     week.sessions.forEach((_, s) => {
       const key = sessionKey(plan, w, s);
       if (placed.has(key)) return;
@@ -84,6 +87,15 @@ export function syncPlan(entries: CalendarEntry[], plan: Plan | null, today: str
     });
   });
   return out;
+}
+
+/** Moves a plan's entries as far as their sessions moved inside the plan. What is done stays. */
+export function moveWith(entries: CalendarEntry[], planId: string, before: Map<string, number>, after: Map<string, number>, done: string[]): CalendarEntry[] {
+  return entries.map((e) => {
+    if (!e.planKey || !e.id.startsWith(`plan:${planId}:`) || done.includes(e.planKey)) return e;
+    const [from, to] = [before.get(e.planKey), after.get(e.planKey)];
+    return from === undefined || to === undefined || from === to ? e : { ...e, date: addDays(e.date, to - from) };
+  });
 }
 
 /** Moves one entry to another day; `andLater` drags every later plan session along by as much. */

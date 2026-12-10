@@ -65,12 +65,25 @@ export interface LibraryHooks {
   open: (workout: Workout | null) => void;
   /** Saved workouts were added or removed. */
   changed: () => void;
+  /** Set when workouts are put into a plan rather than opened. */
+  adding?: {
+    /** A workout is being dragged, or no longer. */
+    drag: (workout: Workout | null) => void;
+    /** Change it first, then add it. */
+    edit: (workout: Workout) => void;
+    /** Workouts to offer besides the usual ones. */
+    more: Workout[];
+  };
 }
 
-export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement; setSaved: (saved: Workout[]) => void } {
+export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement; setSaved: (saved: Workout[]) => void; listed: () => Workout[] } {
   const state = app.library;
   let saved: Workout[] = [];
   let armed = '';
+  const { adding } = hooks;
+  /** The workout open in the builder. */
+  const current = () => (adding ? undefined : app.draft?.id);
+  const more: Tile[] = (adding?.more ?? []).map((w) => ({ category: categoryOf(w), options: [w], own: false }));
   const list = el('div', { class: 'library-list', onscroll: () => (state.scroll = list.scrollTop) });
 
   const matches = (tile: Tile): Tile | null => {
@@ -120,7 +133,7 @@ export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement
 
   const tileNode = (tile: Tile): HTMLElement => {
     const design = designOf(tile.options[0].id);
-    const open = tile.options.find((w) => w.id === app.draft?.id);
+    const open = tile.options.find((w) => w.id === current());
     const wanted = design && state.lengths.get(design.slug);
     const w =
       open ?? tile.options.find((o) => design && o.id === `library-${design.slug}-${wanted}`)
@@ -152,6 +165,17 @@ export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement
           return b;
         })
       : [];
+    if (adding) {
+      const change = button('EDIT FIRST', () => adding.edit(w), 'small');
+      change.title = 'Change it in the builder, then add it to the day';
+      const node = el('div', { class: 'library-tile', draggable: true }, pick, el('div', { class: 'row' }, ...lengths, button('+ ADD', () => hooks.open(w), 'small primary'), change));
+      node.addEventListener('dragstart', (e) => {
+        adding.drag(w);
+        e.dataTransfer?.setData('text/plain', w.name);
+      });
+      node.addEventListener('dragend', () => adding.drag(null));
+      return node;
+    }
     return el(
       'div',
       { class: open ? 'library-tile on' : 'library-tile' },
@@ -160,9 +184,13 @@ export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement
     );
   };
 
-  const draw = () => {
+  const found = (): Tile[] => {
     const own: Tile[] = saved.map((w) => ({ category: categoryOf(w), options: [w], own: true }));
-    const tiles = [...own, ...BUILT_IN_TILES].flatMap((t) => matches(t) ?? []);
+    return [...own, ...BUILT_IN_TILES, ...more].flatMap((t) => matches(t) ?? []);
+  };
+
+  const draw = () => {
+    const tiles = found();
     // Nothing to unfold when the list has already been narrowed down.
     const searching = !!(state.query.trim() || state.category || state.mine);
     const keep = list.scrollTop || state.scroll;
@@ -179,7 +207,7 @@ export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement
         head.disabled = searching;
         head.setAttribute('aria-expanded', String(unfolded));
         // The two tests that set the FTP need a screen of their own.
-        const ftp = c.id === 'tests' ? [button('RAMP AND 20 MIN FTP TESTS ▸', () => app.go('tests'), 'small')] : [];
+        const ftp = c.id === 'tests' && !adding ? [button('RAMP AND 20 MIN FTP TESTS ▸', () => app.go('tests'), 'small')] : [];
         return [head, ...(unfolded ? [...inside.map(tileNode), ...ftp] : [])];
       }),
     );
@@ -237,8 +265,9 @@ export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement
   });
 
   // Start with the group of the workout that is open.
-  const current = [...BUILT_IN].find((w) => w.id === app.draft?.id);
-  if (current && !state.unfolded.size) state.unfolded.add(categoryOf(current));
+  const opened = [...BUILT_IN].find((w) => w.id === current());
+  if (opened && !state.unfolded.size) state.unfolded.add(categoryOf(opened));
+  if (adding && !state.unfolded.size) state.unfolded.add('endurance');
   draw();
 
   const node = el(
@@ -267,9 +296,11 @@ export function libraryPanel(app: App, hooks: LibraryHooks): { node: HTMLElement
     node,
     setSaved: (all) => {
       saved = all;
-      const own = saved.find((w) => w.id === app.draft?.id);
+      const own = saved.find((w) => w.id === current());
       if (own && !state.unfolded.size) state.unfolded.add(categoryOf(own));
       draw();
     },
+    // One length of each; tests are never a surprise.
+    listed: () => found().filter((t) => t.category !== 'tests').map((t) => t.options[Math.floor(Math.random() * t.options.length)]),
   };
 }

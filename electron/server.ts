@@ -29,7 +29,7 @@ export async function startAppServer(options: { dist: string; data: string; port
   const dist = resolve(options.dist);
   const build = () => {
     const keys = readKeys(data);
-    if (!keys) return notConfigured('Add your own keys under SETTINGS → STRAVA KEYS.');
+    if (!keys) return notConfigured('Add your own keys under SETTINGS → CONNECT → STRAVA KEYS.');
     return createStravaHandler(
       { ...keys, redirectUri: `http://localhost:${port}/auth/strava/callback` },
       (rider) => fileStore(join(data, `strava-tokens${rider === FIRST_RIDER ? '' : `-${rider}`}.json`)),

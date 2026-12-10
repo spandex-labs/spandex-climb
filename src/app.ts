@@ -41,6 +41,7 @@ import { connectScreen } from './ui/screens/connect';
 import { aboutScreen } from './ui/screens/about';
 import { fitnessScreen } from './ui/screens/fitness';
 import { historyScreen, newHistoryState } from './ui/screens/history';
+import { boardScreen, type BoardState } from './ui/screens/planBoard';
 import { plansScreen } from './ui/screens/plans';
 import { ridersScreen } from './ui/screens/riders';
 import { startScreen } from './ui/screens/start';
@@ -50,18 +51,19 @@ import { lockerScreen } from './ui/screens/locker';
 import { Dancer } from './game/dancer';
 import { drawLockerRoom } from './game/lockerRoom';
 import { completed, lookOf, lookWith, winItem, type Slot } from './game/wardrobe';
-import { settingsScreen } from './ui/screens/settings';
+import { settingsScreen, type SettingsTab } from './ui/screens/settings';
 import { plannerScreen, type PlannerState } from './ui/screens/planner';
 import { importFiles, setupScreen } from './ui/screens/setup';
 import { newLibraryState } from './ui/libraryPanel';
 import { testsScreen } from './ui/screens/tests';
 import { titleScreen } from './ui/screens/title';
 import { arrowFocus } from './ui/window';
-import { glitterOf, glitterTotal, levelAt } from './workout/levels';
+import { glitterOf, glitterTotal, levelAt, levelDuring } from './workout/levels';
 import { isTestKind, TESTS } from './workout/rampTest';
 import { levelPanel } from './ui/levelPanel';
 import type { Ride } from './workout/types';
-import { formatTime, zoneIndex } from './workout/metrics';
+import { formatTime, summarize, zoneIndex } from './workout/metrics';
+import type { MeterInfo } from './ui/levelMeter';
 import type { Workout } from './workout/types';
 
 const SCREENS = {
@@ -77,6 +79,7 @@ const SCREENS = {
   riders: ridersScreen,
   plans: plansScreen,
   planner: plannerScreen,
+  board: boardScreen,
   fitness: fitnessScreen,
   calendar: calendarScreen,
   start: startScreen,
@@ -109,9 +112,12 @@ export class App {
   session: RideSession | null = null;
   /** The mouse, in the picture's pixels. */
   private pointer: [number, number] | null = null;
+  /** What the ride under way has earned so far. */
+  private meter: { began: number; rides: Pick<Ride, 'id' | 'startTime' | 'summary'>[]; at: number; earned: number; rose: number | null; level: number } = { began: 0, rides: [], at: -1, earned: 0, rose: null, level: 0 };
   /** Past slope of a free ride. */
   private trail: { ride: RideSession | null; line: Trail } = { ride: null, line: new Trail() };
   screen: ScreenName = 'title';
+  settingsTab: SettingsTab = 'connect';
   /** Where BACK on the fitness screen leads: it opens from the menu and from the history. */
   fitnessFrom: 'title' | 'history' = 'title';
   selected: Workout | null = null;
@@ -123,6 +129,8 @@ export class App {
   readonly history = newHistoryState();
   /** The plan being made. */
   planner: PlannerState | null = null;
+  /** Your own plan being laid out. */
+  board: BoardState | null = null;
   /** Things in the locker room being looked at but not won yet. */
   tryOn: Partial<Record<Slot, string>> = {};
   results: ResultsData | null = null;
@@ -227,6 +235,7 @@ export class App {
 
   openTrainer(back: 'title' | 'settings'): void {
     this.connectBack = back;
+    if (back === 'settings') this.settingsTab = 'connect';
     this.go('connect');
   }
 
@@ -405,6 +414,8 @@ export class App {
       cadenceWindow: [Math.min(rider.cadenceLow, rider.cadenceHigh), Math.max(rider.cadenceLow, rider.cadenceHigh)],
     };
     this.session = new RideSession(config);
+    this.meter = { began: Date.now(), rides: [], at: -1, earned: 0, rose: null, level: 0 };
+    this.lookUpRides(this.session, rider);
     this.riding = { rider, planKey: extra.planKey ?? '', planName: extra.planName ?? '' };
     this.resistance.reset();
     this.clearReleaseWarning();
@@ -728,6 +739,30 @@ export class App {
     if (this.screen === 'title') this.refreshScreen();
   }
 
+  /** The week's rides so far, which the bonus for riding today hangs on. */
+  private lookUpRides(ride: RideSession, rider: Rider): void {
+    listRides().then((all) => {
+      if (this.session !== ride) return;
+      this.meter.rides = all.filter((r) => (r.riderId ?? FIRST_RIDER) === rider.id).map(({ id, startTime, summary }) => ({ id, startTime, summary }));
+    }, () => undefined);
+  }
+
+  /** The level as this ride would leave it, worked out again every few seconds. */
+  private levelNow(ride: RideSession): MeterInfo | null {
+    const rider = this.riding?.rider;
+    if (!this.settings.arcade.levels || !rider || rider.glitter === null) return null;
+    const { meter } = this;
+    const due = Math.floor(ride.samples.length / 5);
+    if (due !== meter.at) {
+      meter.at = due;
+      meter.earned = glitterOf({ id: 'now', startTime: meter.began, summary: summarize(ride.samples, ride.config.ftp) }, meter.rides).total;
+    }
+    const { now, began, risen } = levelDuring(rider.glitter, meter.earned);
+    if (risen && now.level > meter.level) meter.rose = ride.elapsed;
+    meter.level = now.level;
+    return { now, began, since: meter.rose === null ? null : ride.elapsed - meter.rose };
+  }
+
   /** Glitter for a ride just saved; every new level wins something for the locker room. */
   private async giveGlitter(rider: Rider, ride: Ride): Promise<void> {
     if (!this.settings.arcade.levels) return;
@@ -910,6 +945,7 @@ export class App {
         slope: this.slopeOf(this.session),
         kg: (this.riding?.rider ?? this.rider).riderKg,
         pointer: this.pointer,
+        level: this.levelNow(this.session),
         ghost: this.ghost
           ? { ...ghostGap(this.ghost, this.session.elapsed, this.session.distance), name: this.ghost.rider, watts: ghostAt(this.ghost, this.session.elapsed).power }
           : null,

@@ -159,7 +159,7 @@ export function madePlan(recipe: PlanRequest): Plan {
   return {
     id,
     name: freeName(`${goal.name} plan`),
-    summary: `${recipe.level}, ${recipe.days} rides a week${recipe.event ? `, for ${recipe.event}` : ''}.`,
+    summary: `${recipe.level}, ${recipe.days === 1 ? 'one ride' : `${recipe.days} rides`} a week${recipe.event ? `, for ${recipe.event}` : ''}.`,
     level: 'Your own plan',
     custom: true,
     weeks: keepWeeks(id, makePlan(recipe), days),

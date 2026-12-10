@@ -48,6 +48,7 @@ export function ridersScreen(app: App): HTMLElement {
     app.setRider(addRider(app.settings, fresh.value).id);
     app.persist();
     // FTP and weight matter for targets and speed, so ask straight away.
+    app.settingsTab = 'rider';
     app.go('settings');
   };
   fresh.addEventListener('keydown', (e) => {

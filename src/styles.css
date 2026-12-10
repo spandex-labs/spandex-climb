@@ -301,11 +301,37 @@ a.button:hover, a.button:focus-visible { background: #3a1f7a; border-color: var(
 .scene-picker strong { text-transform: uppercase; color: var(--sun); }
 .scene-picker .status { font-size: 11px; min-height: 31px; }
 
-.week.editing { border: 2px solid #5b3fb0; padding: 8px 10px 10px; gap: 8px; }
-.week.editing h3 { margin: 0; white-space: nowrap; }
-.sessions { display: flex; flex-direction: column; gap: 4px; min-height: 22px; }
-.sessions:empty::after { content: 'No sessions yet'; color: var(--dim); font-size: 12px; }
-.week select { max-width: 280px; }
+/* A plan laid out: weeks as rows, days as columns. */
+.plan-board .builder-main { overflow: hidden; }
+.board-weeks { flex: 1 1 0 !important; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 0 8px 6px 0; cursor: default; }
+.board-weeks > * { flex-shrink: 0; }
+.board-week { display: flex; flex-direction: column; gap: 6px; border: 2px solid #5b3fb0; padding: 8px 10px; }
+.board-week h3 { margin: 0; white-space: nowrap; }
+.board-title { width: 150px; font-size: 13px; padding: 3px 8px; }
+.board-bar { width: 80px; height: 8px; background: #1b0f3d; border: 1px solid #5b3fb0; }
+.board-bar i { display: block; height: 100%; background: var(--line); }
+.board-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.board-day { display: flex; flex-direction: column; gap: 4px; min-height: 92px; padding: 3px; background: rgba(255, 255, 255, 0.04); border: 2px dashed #5b3fb0; cursor: pointer; }
+.board-day:hover { border-color: var(--line); }
+.board-day.on { border: 2px solid var(--sun); background: rgba(255, 225, 77, 0.1); }
+.board-day.over { border: 2px solid var(--hot); background: rgba(255, 63, 164, 0.25); }
+.board-day-name { background: none; border: none; box-shadow: none; padding: 1px 2px; font-size: 11px; color: var(--dim); text-align: left; }
+.board-day.on .board-day-name { color: var(--sun); }
+.board-plus { margin: auto; color: #5b3fb0; font-size: 20px; line-height: 1; }
+.board-day:hover .board-plus, .board-day.on .board-plus { color: var(--sun); }
+.board-card { display: flex; flex-direction: column; gap: 2px; align-items: stretch; text-align: left; width: 100%; padding: 3px 4px; border: 0; border-left: 4px solid var(--line); box-shadow: none; background: var(--panel); text-transform: none; letter-spacing: 0; cursor: grab; }
+.board-card strong { font-size: 11px; overflow-wrap: anywhere; }
+.board-card span { font-size: 10px; color: var(--dim); }
+.board-card .profile { height: 22px; pointer-events: none; }
+.board-panel { display: flex; flex-direction: column; gap: 6px; border-left: 4px solid var(--sun); background: rgba(255, 225, 77, 0.07); padding: 6px 10px; }
+.board-session { border-top: 1px solid #5b3fb0; padding-top: 6px; }
+.board-note { font-size: 12px; color: var(--sun); }
+.plan-board .from-library { display: none; }
+.library-tile[draggable="true"] { cursor: grab; }
+@container (max-width: 960px) {
+  .plan-board .builder-body .from-library { display: inline-block; }
+  .board-panel > .row > .status { flex-basis: 60%; }
+}
 
 /* Where the keyboard is. Deliberately loud: solid yellow, a white edge, a pink ring and a glow. */
 @keyframes here {
@@ -395,7 +421,7 @@ body:has(.screen:not(.locker)) .sound-corner canvas { width: 22px; height: 18px;
 .pick strong { font-size: 15px; }
 .pick span { font-size: 12px; opacity: 0.8; }
 .pick.on { background: var(--line); color: var(--ink); }
-.picks .pick { align-items: center; min-width: 64px; }
+.picks .pick { align-items: center; min-width: 62px; padding: 10px 8px; }
 .picks .pick strong { font-size: 18px; }
 .planner-safety { font-size: 12px; color: var(--dim); border-left: 4px solid var(--sun); padding-left: 10px; }
 .planner-screen summary { cursor: pointer; color: var(--line); font-size: 13px; padding: 4px 0; }
@@ -446,3 +472,10 @@ body:has(.screen:not(.locker)) .sound-corner canvas { width: 22px; height: 18px;
 
 /* First steps are short: their windows are as small as that. */
 .screen.compact { width: min(760px, 94vw) !important; height: auto !important; }
+
+.settings-page { display: flex; flex-direction: column; gap: 12px; }
+.connection { display: flex; flex-direction: column; gap: 10px; border: 2px solid #5b3fb0; padding: 12px 14px; }
+.connection > .row > h2 { min-width: 14ch; }
+.linked, button.linked { color: var(--line); }
+button.connect-now { border-color: var(--sun); color: var(--sun); }
+a.button.primary { background: var(--hot); border-color: var(--sun); }
