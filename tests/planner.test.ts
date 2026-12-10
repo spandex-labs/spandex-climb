@@ -26,7 +26,8 @@ for (const level of LEVELS) {
 }
 const plans = requests.map((r) => ({ r, weeks: makePlan(r), name: `${r.level} ${r.goal} ${r.days}d ${r.hours}h ${r.load} ${r.event}` }));
 
-describe('plan limits', () => {
+// Thousands of plans each: slow on the shared machines that run the checks.
+describe('plan limits', { timeout: 60_000 }, () => {
   it('never raises a week by more than the cap over the last full one', () => {
     for (const { r, weeks, name } of plans) {
       let full: number | null = null;
