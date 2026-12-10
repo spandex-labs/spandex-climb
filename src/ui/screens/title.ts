@@ -39,8 +39,6 @@ export function titleScreen(app: App): HTMLElement {
       if (app.trainerReady) app.go('setup');
       else app.openTrainer('title');
     }, 'primary'),
-    // Nothing works without one, so it comes right after RIDE.
-    button(app.trainerReady ? `● ${app.trainer!.name} connected` : 'CONNECT TRAINER', () => app.openTrainer('title'), app.trainerReady ? 'linked' : 'connect-now'),
     button('CALENDAR', () => app.go('calendar')),
     button('TRAINING PLANS', () => app.go('plans')),
     button('WORKOUT BUILDER', () => app.go('builder')),

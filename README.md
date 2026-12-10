@@ -129,7 +129,7 @@ affiliated with Intervals.icu.
 
 The **◀ ▶** box on the title screen changes the scene.
 
-Menu → connect trainer (or **CONNECT TRAINER**) → pick scenery, ride mode, ghost and workout →
+Menu → connect trainer (you are asked when none is; or **SETTINGS → CONNECT**) → pick scenery, ride mode, ghost and workout →
 3-2-1 → ride → results. The screen is kept awake during a ride.
 
 | Key | Action |
@@ -397,7 +397,7 @@ Only do this for a copy you built yourself or got from someone you trust.
 - The app asks for your Strava client ID and secret once (**NOT NOW** is fine; later under
   **SETTINGS → CONNECT → STRAVA KEYS**). In your Strava API settings the callback domain stays `localhost`.
   Sign-in opens in your normal browser.
-- **CONNECT TRAINER → PAIR** shows the app's own device list. Pick the name printed on your
+- **SETTINGS → CONNECT → CONNECT TRAINER → PAIR** shows the app's own device list. Pick the name printed on your
   trainer or strap. On a Mac, allow Bluetooth when asked (later: System Settings → Privacy &
   Security → Bluetooth).
 - Keys, Strava tokens, rides, workouts and settings are kept in
