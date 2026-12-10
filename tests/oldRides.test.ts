@@ -36,7 +36,7 @@ describe('data from before coins and bosses were removed', () => {
       arcade: { coins: true, bosses: true, dayNight: true, badges: true },
       riders: [{ id: 'rider-1', name: 'A', ftp: 250, scores: { 'w:erg': 4321 }, badges: { boss: 1, 'first-ride': 2 } }],
     });
-    expect(settings.arcade).toEqual({ dayNight: true, badges: true, levels: true });
+    expect(settings.arcade).toEqual({ badges: true, levels: true });
     expect(settings.riders[0]).not.toHaveProperty('scores');
     expect(settings.riders[0]).toMatchObject({ ftp: 250, badges: { 'first-ride': 2 } });
   });

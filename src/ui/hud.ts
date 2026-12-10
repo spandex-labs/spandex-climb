@@ -4,6 +4,7 @@ import type { Ctx } from '../game/pixel';
 import { H, W, rect } from '../game/pixel';
 import type { RideSession } from '../ride';
 import { climbAltitude } from '../workout/climbs';
+import { hrZone } from '../workout/heart';
 import { formatTime, ZONES, zoneIndex } from '../workout/metrics';
 import { Scorer } from '../workout/scoring';
 import { drawLevelMeter, type MeterInfo } from './levelMeter';
@@ -55,12 +56,31 @@ export interface HudInfo {
   slope: Slope;
   /** What the rider weighs, for watts per kilo. */
   kg: number;
+  /** Tops of heart-rate zones 1 to 4, if known. */
+  hrZones: number[] | null;
   /** Where the mouse is on the picture, in its own pixels. */
   pointer: [number, number] | null;
   /** The rider's level as it grows in this ride; null when levels are off. */
   level: MeterInfo | null;
   /** Gap to the ghost; positive means the rider is ahead. */
   ghost: { name: string; metres: number; seconds: number | null; watts: number } | null;
+}
+
+const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+
+/** Seconds before the end of a part at which the next one is announced. */
+const NEXT_UP = 10;
+
+/** What is coming, how hard and for how long. */
+function nextUp(ride: RideSession): string[] | null {
+  const { engine, config } = ride;
+  const next = engine.next;
+  if (!next || config.climb || config.mode === 'free' || config.mode === 'ramp' || engine.remaining > NEXT_UP) return null;
+  const effort =
+    next.from === null ? 'YOUR OWN PACE'
+    : next.from === next.to ? `${ride.flexed(next.from)}W (${percent(next.from)} FTP)`
+    : `${ride.flexed(next.from)}-${ride.flexed(next.to!)}W`;
+  return [`NEXT UP IN ${Math.max(1, Math.ceil(engine.remaining))}`, `${effort} FOR ${formatTime(next.duration)}`];
 }
 
 export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
@@ -119,8 +139,7 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
   if (next) {
     drawText(ctx, clip(next.label, 15), 384, 19);
     const watts = (f: number) => ride.flexed(f);
-    const power2 =
-      next.from === null ? 'FREE' : next.from === next.to ? `${watts(next.from)}W` : `${watts(next.from)}-${watts(next.to!)}`;
+    const power2 = next.from === null ? 'FREE' : next.from === next.to ? `${watts(next.from)}W ${percent(next.from)}` : `${watts(next.from)}-${watts(next.to!)}W`;
     drawText(ctx, power2, 384, 31, { color: SUN });
     drawText(ctx, formatTime(next.duration), 472, 7, { align: 'right', color: DIM });
   } else if (climb) {
@@ -134,11 +153,12 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
   // Bottom
   panel(ctx, 0, 222, W, 48);
   drawText(ctx, 'CADENCE', 8, 228, { color: DIM });
-  drawText(ctx, reading.cadence === null ? '--' : String(reading.cadence), 8, 240, { scale: 3 });
+  drawText(ctx, ride.cadence === null ? '--' : String(ride.cadence), 8, 240, { scale: 3 });
   drawText(ctx, 'RPM', 8, 262, { color: DIM });
   drawText(ctx, 'HEART', 82, 228, { color: DIM });
   drawText(ctx, reading.heartRate === null ? '--' : String(reading.heartRate), 82, 240, { scale: 3, color: '#ff7a90' });
   drawText(ctx, 'BPM', 82, 262, { color: DIM });
+  if (info.hrZones && reading.heartRate !== null) drawText(ctx, `ZONE ${hrZone(reading.heartRate, info.hrZones)}`, 106, 262, { color: '#ff7a90' });
 
   const color = ZONES[zoneIndex(fraction)].color;
   const watts = reading.power === null ? '--' : String(power);
@@ -167,8 +187,9 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
     : target === null
       // The grade has its own panel.
       ? ''
-      : `${ride.holdsPower ? 'HARD' : 'ERG'}${ride.flex ? ` ${ride.flex > 0 ? '+' : ''}${ride.flex}%` : ''}`;
+      : `${ride.holdsPower ? 'ERG OFF' : 'ERG ON'}${ride.flex ? ` ${ride.flex > 0 ? '+' : ''}${ride.flex}%` : ''}`;
   drawText(ctx, mode, 332, 259, { color: CYAN });
+  if (ride.easing < 1) drawText(ctx, `HR -${Math.round((1 - ride.easing) * 100)}%`, 436, 259, { color: HOT });
 
   if (info.ghost) {
     const { name, metres, seconds, watts: theirs } = info.ghost;
@@ -181,7 +202,7 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
     drawText(ctx, ahead ? 'AHEAD' : 'BEHIND', 8, top + 29, { color: ahead ? '#3ddc97' : '#ff7a90' });
   }
 
-  if (info.level) drawLevelMeter(ctx, info.level, info.ghost ? 90 : 47, ride.elapsed);
+  if (info.level) drawLevelMeter(ctx, info.level, info.ghost ? 90 : 47, ride.phase === 'paused' ? 0 : ride.elapsed);
 
   // Workout text messages
   const message = openEnded ? null : engine.message();
@@ -189,6 +210,24 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
   if (message && ride.phase === 'riding') banner(ctx, wrapText(message.text, 46).slice(0, 3), failing ? 82 : 62, '#fff');
 
   if (failing) banner(ctx, [`HOLD THE POWER! ${Math.ceil(ride.failure.countdown!)}`], 62, HOT);
+
+  // Below any message of the workout's own: what comes next, or a word of encouragement.
+  if (ride.phase === 'riding' && !failing) {
+    const below = message ? 70 + wrapText(message.text, 46).slice(0, 3).length * 10 : 63;
+    const coming = nextUp(ride);
+    const cheer = ride.cheers.cheer;
+    if (coming) banner(ctx, coming, below, SUN);
+    else if (cheer) big(ctx, wrapText(cheer.text, 22), below, cheer.praise ? '#3ddc97' : SUN);
+  }
+
+  const guard = ride.guard;
+  if (guard && (ride.phase === 'riding' || ride.phase === 'paused')) {
+    if (guard.state === 'over') {
+      big(ctx, ['HEART RATE ALARM'], 140, Math.floor(ride.elapsed * 2) % 2 ? HOT : '#ffffff');
+      banner(ctx, [ride.isTest ? 'EASE OFF. STOP IF YOU FEEL UNWELL' : 'POWER REDUCED. EASE OFF, STOP IF UNWELL'], 166, '#fff');
+    } else if (guard.state === 'near') banner(ctx, [ride.isTest ? 'NEAR YOUR HEART RATE LIMIT' : 'NEAR YOUR HEART RATE LIMIT: EASING'], 190, SUN);
+    else if (guard.state === 'no signal') banner(ctx, ['PROTECTION IDLE: NO HEART RATE'], 190, HOT);
+  }
   if (info.alert) banner(ctx, wrapText(info.alert, 56).slice(0, 3), 190, HOT);
 
   if (ride.phase === 'countdown') {
@@ -205,6 +244,13 @@ export function drawHud(ctx: Ctx, ride: RideSession, info: HudInfo): void {
     drawText(ctx, `FPS ${info.fps.toFixed(0)}`, 20, 202, { color: CYAN });
     drawText(ctx, `SEG ${engine.index} POS ${engine.position.toFixed(0)}`, 20, 212, { color: CYAN });
   }
+}
+
+/** The same in letters twice the size, for what is read at a glance. */
+function big(ctx: Ctx, lines: string[], y: number, color: string): void {
+  const width = Math.max(...lines.map((l) => textWidth(l, 2))) + 16;
+  panel(ctx, (W - width) / 2, y, width, lines.length * 18 + 7);
+  lines.forEach((l, i) => drawText(ctx, l, W / 2, y + 6 + i * 18, { scale: 2, align: 'center', color }));
 }
 
 function banner(ctx: Ctx, lines: string[], y: number, color: string): void {

@@ -7,12 +7,13 @@ import { stravaPanel } from '../stravaPanel';
 import { HOSTED } from '../../storage/strava';
 import { HOW_LEVELS_WORK } from '../../workout/levels';
 import { frame } from './frame';
+import { heartPanel } from '../heartPanel';
 
-export type SettingsTab = 'connect' | 'rider' | 'ride' | 'sound' | 'look' | 'data';
+export type SettingsTab = 'connect' | 'rider' | 'heart' | 'ride' | 'sound' | 'look' | 'data';
 
 export function settingsScreen(app: App): HTMLElement {
   const rider = app.rider;
-  type NumberKey = 'ftp' | 'riderKg' | 'bikeKg' | 'difficulty' | 'restingHr' | 'smoothing' | 'cadenceLow' | 'cadenceHigh';
+  type NumberKey = 'ftp' | 'riderKg' | 'bikeKg' | 'difficulty' | 'restingHr' | 'smoothing' | 'cadenceLow' | 'cadenceHigh' | 'hrMargin';
   const number = (label: string, key: NumberKey, min: number, max: number) => {
     const input = el('input', {
       type: 'number',
@@ -159,6 +160,7 @@ export function settingsScreen(app: App): HTMLElement {
     el('p', { class: 'status' }, 'Slope feel only changes how heavy the trainer feels. 100 is the full gradient; speed and times always use it.'),
     el('div', { class: 'row' }, button('SWITCH RIDER', () => app.go('riders'))),
     ]],
+    heart: ['Heart rate', () => heartPanel(app)],
     ride: ['Riding', () => [
     el(
       'div',
@@ -166,9 +168,9 @@ export function settingsScreen(app: App): HTMLElement {
       number('ERG: ease into new targets (seconds)', 'smoothing', 3, 10),
       number('ERG: cadence window from (rpm)', 'cadenceLow', 40, 130),
       number('ERG: cadence window to (rpm)', 'cadenceHigh', 45, 140),
-      el('label', { class: 'field' }, 'Hard mode resistance', calibration, calibrationValue),
+      el('label', { class: 'field' }, 'ERG off: resistance', calibration, calibrationValue),
     ),
-    el('p', { class: 'status' }, 'If Hard mode feels too light at the target cadence, raise the resistance; if too heavy, lower it. It is applied from the next change of target.'),
+    el('p', { class: 'status' }, 'ERG is switched on or off before each ride. If riding with ERG off feels too light at the target cadence, raise the resistance; if too heavy, lower it. It is applied from the next change of target.'),
     ]],
     sound: ['Sound', () => [
     el(
@@ -185,7 +187,6 @@ export function settingsScreen(app: App): HTMLElement {
     el(
       'div',
       { class: 'form' },
-      arcade('Day and night', 'dayNight'),
       arcade('Badges', 'badges'),
       arcade('Levels', 'levels'),
     ),

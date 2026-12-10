@@ -60,6 +60,9 @@ input:focus, textarea:focus, select:focus { border-color: var(--sun); outline: n
 .menu::-webkit-scrollbar { display: none; }
 /* Ten entries have to fit a short window. */
 .menu button { flex: none; position: relative; padding: min(6px, 0.7vh) 22px; }
+.menu button.waiting { animation: waiting 0.8s steps(1) infinite; }
+@keyframes waiting { 50% { background: var(--sun); color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .menu button.waiting { animation: none; border-color: var(--sun); } }
 .menu button.rider-switch { padding: 2px 22px; font-size: 11px; }
 @media (max-height: 480px) {
   .menu { gap: 3px; }

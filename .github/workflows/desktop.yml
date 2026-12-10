@@ -1,5 +1,5 @@
 # Builds the Mac and Windows installers, each on its own system.
-# Start it by hand under Actions, or push a tag such as v0.1.1.
+# Start it by hand under Actions, or push a tag such as v0.1.2.
 name: Desktop installers
 
 on:

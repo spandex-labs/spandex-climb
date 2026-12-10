@@ -28,7 +28,7 @@ import { ghostAt, ghostFromRide, ghostGap, pickRide, type Ghost } from './workou
 import { FIRST_RIDER, loadSettings, saveSettings, setFtp, type Rider, type Settings } from './storage/settings';
 import { suggestFtp } from './workout/autoFtp';
 import type { FtpResult } from './workout/rampTest';
-import { climbFor, climbGrade, recordKey, type Climb } from './workout/climbs';
+import { climbAltitude, climbFor, climbGrade, recordKey, type Climb } from './workout/climbs';
 import { allPlans } from './storage/plans';
 import { planSession } from './workout/plans';
 import { button, el } from './ui/dom';
@@ -49,12 +49,14 @@ import { welcomeScreen } from './ui/screens/welcome';
 import { resultsScreen, type ResultsData } from './ui/screens/results';
 import { lockerScreen } from './ui/screens/locker';
 import { Dancer } from './game/dancer';
-import { drawLockerRoom } from './game/lockerRoom';
+import { drawLockerRoom, WORN } from './game/lockerRoom';
 import { completed, lookOf, winItem } from './game/wardrobe';
 import { settingsScreen, type SettingsTab } from './ui/screens/settings';
 import { plannerScreen, type PlannerState } from './ui/screens/planner';
 import { importFiles, setupScreen } from './ui/screens/setup';
 import { newLibraryState } from './ui/libraryPanel';
+import { prestartScreen } from './ui/screens/prestart';
+import { maxHrOf, zonesOf } from './workout/heart';
 import { testsScreen } from './ui/screens/tests';
 import { titleScreen } from './ui/screens/title';
 import { arrowFocus } from './ui/window';
@@ -71,6 +73,7 @@ const SCREENS = {
   locker: lockerScreen,
   connect: connectScreen,
   setup: setupScreen,
+  prestart: prestartScreen,
   builder: builderScreen,
   tests: testsScreen,
   history: historyScreen,
@@ -89,6 +92,12 @@ const SCREENS = {
 };
 
 export type ScreenName = keyof typeof SCREENS | 'ride';
+
+export interface RideExtra {
+  climb?: Climb;
+  planKey?: string;
+  planName?: string;
+}
 
 /** Seconds to dissolve between the road and the locker room. */
 const FADE = 1.1;
@@ -134,6 +143,8 @@ export class App {
   /** Which half of the locker room is open. */
   lockerTab: 'wear' | 'level' = 'wear';
   results: ResultsData | null = null;
+  /** The ride waiting for START, and the screen it was asked for on. */
+  pending: { workout: Workout; mode: RideMode; extra: RideExtra; back: ScreenName } | null = null;
   /** Connection problem to show on screen. */
   alert = '';
   /** The day last looked at in the calendar. */
@@ -152,6 +163,8 @@ export class App {
   musicBack: ScreenName = 'title';
   private readonly scene: SceneRenderer;
   private readonly dancer = new Dancer();
+  /** A medal being presented in the locker room. */
+  private medal: { level: number; age: number } | null = null;
   /** The picture being faded out on the way in or out of the locker room, and how much is left. */
   private before: HTMLCanvasElement | null = null;
   private fade = 0;
@@ -192,6 +205,7 @@ export class App {
     this.ui = ui;
     this.scene = new SceneRenderer(getScenery(this.settings.scenery));
     this.scene.reset(this.scene.scenery.previewAt);
+    this.countMedals();
     this.persist();
     this.corner = el('div', { class: 'sound-corner' }, tempoControl((by) => this.changeTempo(by)), nextButton(() => this.nextTrack()), speakerButton(() => this.toggleMute()), playlistButton(() => this.openMusic()));
     document.body.append(this.corner, this.nowPlaying.root);
@@ -213,6 +227,17 @@ export class App {
     // Anything showing the previous rider's data is out of date.
     this.results = null;
     this.persist();
+  }
+
+  /** Levels reached before medals were handed out are simply hung up. */
+  private countMedals(): void {
+    for (const rider of this.settings.riders) if (rider.glitter !== null) rider.medalSeen ??= levelAt(rider.glitter).level;
+  }
+
+  /** A level was reached whose medal is still waiting in the locker room. */
+  get medalWaiting(): boolean {
+    const { glitter, medalSeen } = this.rider;
+    return this.settings.arcade.levels && glitter !== null && medalSeen !== null && levelAt(glitter).level > medalSeen;
   }
 
   get trainerReady(): boolean {
@@ -240,6 +265,14 @@ export class App {
   }
 
   go(screen: ScreenName): void {
+    if (screen !== 'locker') this.medal = null;
+    else if (this.medalWaiting) {
+      const rider = this.rider;
+      rider.medalSeen = levelAt(rider.glitter!).level;
+      this.medal = { level: rider.medalSeen, age: 0 };
+      this.persist();
+      this.sound.effect('finish');
+    }
     if ((screen === 'locker') !== (this.screen === 'locker')) this.holdPicture();
     const refocus = this.keyboard && screen !== 'ride';
     this.screen = screen;
@@ -320,17 +353,17 @@ export class App {
   private slopeOf(ride: RideSession): Slope {
     const { climb, mode } = ride.config;
     if (climb) return slopeAlong((m) => climbGrade(climb, Math.max(0, Math.min(climb.length, ride.distance + m))));
-    if (mode === 'free') {
+    if (mode === 'free' || ride.engine.targetFraction() === null) {
       // Set by hand, so only what has been is known.
       if (this.trail.ride !== ride) this.trail = { ride, line: new Trail() };
       const { line } = this.trail;
       line.add(ride.distance, ride.roadGrade());
       return slopeAlong((m) => line.at(ride.distance + m), 0);
     }
-    // An ERG workout on a mountain: the mountain's own road.
+    // A workout on a mountain: the mountain's own road, as far as the ride itself has come.
     const road = climbFor(this.scene.scenery.id);
-    if (!road) return slopeAlong(() => 0);
-    return slopeAlong((m) => climbGrade(road, (((this.scene.travelled + m) % road.length) + road.length) % road.length));
+    if (!road) return slopeAlong(() => ride.roadGrade());
+    return slopeAlong((m) => climbGrade(road, (((ride.distance + m) % road.length) + road.length) % road.length));
   }
 
   private sceneryGrade(): number {
@@ -382,12 +415,23 @@ export class App {
     if (workout) this.startRide(workout, 'workout', { planKey: key, planName });
   }
 
-  startRide(workout: Workout, mode: RideMode, extra: { climb?: Climb; planKey?: string; planName?: string } = {}): void {
+  /** Every way into a ride comes through here: first the choice of ERG and scene. */
+  startRide(workout: Workout, mode: RideMode, extra: RideExtra = {}): void {
     if (!this.trainerReady) {
       this.toast('Connect a trainer first');
       this.openTrainer('title');
       return;
     }
+    const back = this.screen === 'prestart' || this.screen === 'ride' ? 'title' : this.screen;
+    this.pending = { workout, mode, extra, back };
+    this.go('prestart');
+  }
+
+  /** Starts the ride that was set up. */
+  launch(): void {
+    if (!this.pending || !this.trainerReady) return;
+    const { workout, mode, extra } = this.pending;
+    this.pending = null;
     // A climb is ridden on its own mountain; otherwise the pick, or the luck of the draw.
     const lot = SCENERY_LIST[Math.floor(Math.random() * SCENERY_LIST.length)].id;
     const scenery = getScenery(extra.climb?.id ?? (this.settings.randomScenery ? lot : this.settings.scenery));
@@ -400,7 +444,13 @@ export class App {
     this.persist();
     this.scene.reset(0);
     const rider = this.rider;
+    const road = extra.climb ? undefined : climbFor(scenery.id);
+    const maxHr = maxHrOf(rider);
     const config: RideConfig = {
+      // An ERG workout on a mountain rides the mountain's own road.
+      scenicGrade: road && ((distance) => climbGrade(road, distance % road.length)),
+      scenicStart: road && climbAltitude(road, 0),
+      hrLimit: rider.hrGuard && maxHr ? maxHr + rider.hrMargin : undefined,
       workout,
       mode,
       ftp: rider.ftp,
@@ -585,6 +635,7 @@ export class App {
     this.nowPlaying.show(this.sound.playing && (this.screen === 'title' || this.screen === 'locker') ? this.sound.mixer.heard : null);
     document.body.classList.toggle('in-locker', this.screen === 'locker');
     if (this.screen === 'locker') this.dancer.update(dt, this.settings.sound.bpm, this.sound.beat());
+    if (this.medal && (this.medal.age += dt) > WORN) this.medal = null;
     this.fade = Math.max(0, this.fade - dt / FADE);
     this.trainer?.update(dt);
     const reading = this.read();
@@ -646,12 +697,10 @@ export class App {
     this.finishers = this.others(ride);
     this.scene.update(dt, {
       speed: moving ? ride.speed : 0,
-      cadence: moving ? (reading.cadence ?? 0) : 0,
+      cadence: moving ? (ride.cadence ?? 0) : 0,
       ftpFraction: ride.smoothPower / ride.config.ftp,
-      // An ERG workout on a mountain still looks like the mountain.
-      grade: ride.config.mode === 'free' || ride.config.climb ? ride.roadGrade() : this.sceneryGrade(),
+      grade: ride.roadGrade(),
       antics: moving && !ride.isTest,
-      daylight: this.daylight(ride),
       others: this.finishers,
     });
     this.soundtrack(ride);
@@ -681,15 +730,6 @@ export class App {
       party.runIn = null;
       this.sound.effect('finish');
     }
-  }
-
-  /** How far through the day the ride is; null while day and night is switched off. */
-  private daylight(ride: RideSession): number | null {
-    if (!this.settings.arcade.dayNight) return null;
-    const climb = ride.config.climb;
-    if (climb) return ride.distance / climb.length;
-    // Free rides have no end, so their day lasts an hour.
-    return ride.config.mode === 'free' ? (ride.elapsed / 3600) % 1 : ride.engine.position / ride.engine.timeline.total;
   }
 
   private record(ride: RideSession) {
@@ -735,6 +775,7 @@ export class App {
     if (!missing.length) return;
     const all = await listRides();
     for (const rider of missing) rider.glitter ??= glitterTotal(all.filter((r) => (r.riderId ?? FIRST_RIDER) === rider.id));
+    this.countMedals();
     this.persist();
     if (this.screen === 'title') this.refreshScreen();
   }
@@ -770,6 +811,7 @@ export class App {
     const earned = glitterOf(ride, rides);
     const before = rider.glitter ?? glitterTotal(rides.filter((r) => r.id !== ride.id));
     rider.glitter = before + earned.total;
+    rider.medalSeen ??= levelAt(before).level;
     const prizes: string[] = [];
     for (let l = levelAt(before).level; l < levelAt(rider.glitter).level; l++) {
       const item = winItem(rider.wardrobe);
@@ -911,7 +953,8 @@ export class App {
   private paint(fps: number): void {
     const ctx = this.ctx;
     if (this.screen === 'locker') {
-      drawLockerRoom(ctx, this.dancer, lookOf(this.rider.wardrobe));
+      const upTo = this.settings.arcade.levels ? (this.rider.medalSeen ?? 1) : 1;
+      drawLockerRoom(ctx, this.dancer, lookOf(this.rider.wardrobe), { upTo, wearing: this.medal });
       return;
     }
     this.scene.draw(ctx);
@@ -944,6 +987,7 @@ export class App {
         control: this.trainer?.canControl ?? false,
         slope: this.slopeOf(this.session),
         kg: (this.riding?.rider ?? this.rider).riderKg,
+        hrZones: zonesOf(this.riding?.rider ?? this.rider),
         pointer: this.pointer,
         level: this.levelNow(this.session),
         ghost: this.ghost

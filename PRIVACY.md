@@ -5,7 +5,7 @@ data.
 
 ## What is stored, and where
 
-Riders, weight, FTP, heart rate, rides, workouts, plans, settings are stored **on your own
+Riders, weight, age, maximum heart rate and zones (if you give them), FTP, heart rate, rides, workouts, plans, settings are stored **on your own
 computer**: in your browser's storage, or in the desktop app's data folder. Strava keys and sign-in
 tokens are stored in files on your computer (local and desktop versions only). An Intervals.icu API
 key, if you add one, is kept in the browser's storage on your computer.

@@ -1,3 +1,4 @@
+import { drawSpectator, personOf, SKINS } from '../people';
 /** Roadside furniture shared by the mountain and city sceneries. */
 import { drawText, textWidth } from '../font';
 import type { Ctx } from '../pixel';
@@ -134,20 +135,16 @@ export function camper(stripe: string): HTMLCanvasElement {
   });
 }
 
-const SHIRTS = ['#ff3fa4', '#14d9c4', '#ffe14d', '#3fa9ff', '#ff4d5e', '#f4ecff'];
 
 /** Small knots of fans; their arms are animated. */
-export function fans(shirts: string[] = SHIRTS, seed = 0): HTMLCanvasElement {
+export function fans(shirts?: string[], seed = 0): HTMLCanvasElement {
   return makeSprite(48, 36, (ctx) => {
     for (let i = 0; i < 4; i++) {
       const x = 3 + i * 11 + Math.floor(hash(seed + i) * 3);
-      const y = 8 + Math.floor(hash(seed + i + 40) * 5);
-      const shirt = shirts[Math.floor(hash(seed + i + 80) * shirts.length)];
-      disc(ctx, x + 3, y + 2, 3, 3, ['#f0c098', '#c98a68', '#8a5a40'][i % 3]);
-      rect(ctx, x, y - 1, 7, 2, i % 2 ? '#5b4033' : '#e8d070');
-      rect(ctx, x, y + 6, 7, 11, shirt);
-      rect(ctx, x + 1, y + 17, 2, 36 - y - 17, '#2a2f52');
-      rect(ctx, x + 4, y + 17, 2, 36 - y - 17, '#2a2f52');
+      const person = personOf(seed * 5 + i);
+      // A themed crowd keeps its colours.
+      if (shirts) person.shirt = shirts[Math.floor(hash(seed + i + 80) * shirts.length)];
+      drawSpectator(ctx, person, x, 35 - Math.floor(hash(seed + i + 40) * 3));
     }
   });
 }
@@ -158,7 +155,7 @@ export function cheer(ctx: Ctx, x: number, y: number, scale: number, time: numbe
     const up = Math.sin(time * 9 + i * 2.1 + x * 0.05) > 0;
     const ax = x + (-0.95 + i * 0.57) * scale;
     const ay = y - (up ? 1.75 : 1.35) * scale;
-    rect(ctx, ax, ay, Math.max(1, scale * 0.07), (up ? 0.55 : 0.2) * scale, '#f0c098');
+    rect(ctx, ax, ay, Math.max(1, scale * 0.07), (up ? 0.55 : 0.2) * scale, SKINS[(i * 3 + 1) % SKINS.length]);
   }
 }
 

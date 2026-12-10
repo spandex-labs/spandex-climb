@@ -2,6 +2,7 @@
  * Everything a racer does besides pedalling. Each routine is a short list of
  * steps saying where the hands go and what they hold; rider.ts draws the result.
  */
+import { drawHair, personOf } from './people';
 import type { Ctx } from './pixel';
 import { drawText } from './font';
 import { W, disc, line, poly, rect } from './pixel';
@@ -312,6 +313,9 @@ export class Antics {
     return fresh[Math.floor(this.random() * fresh.length)];
   }
 
+  /** How many routines there have been: a different person helps each time. */
+  private met = 0;
+
   /** Starts a routine now, unless one is running. */
   start(act?: Act, moment: Moment = { grade: 0 }, side?: number): boolean {
     if (this.current) return false;
@@ -326,6 +330,7 @@ export class Antics {
     this.step = -1;
     this.queued = null;
     this.recent = [...this.recent, this.current].slice(-5);
+    this.met++;
     return true;
   }
 
@@ -522,12 +527,14 @@ export class Antics {
     box(-6, -42, 8, 42, '#2b3a78');
     box(6, -42, 8, 42, '#2b3a78');
     box(0, -74, 24, 33, shirt);
-    box(0, -91, 14, 17, '#f4b78d');
-    box(0, -93, 16, 6, act === 'musette' ? '#14d9c4' : '#5a3a20');
+    const person = personOf(this.met * 11 + 5);
+    box(0, -91, 14, 17, person.skin);
+    if (act === 'musette') box(0, -93, 16, 6, '#14d9c4');
+    else drawHair(ctx, person, x, y - 83 * unit, 8 * unit);
     // Arm held out to the road
     const handX = x + s * 34 * unit;
     const handY = y - 66 * unit;
-    line(ctx, [x + s * 10 * unit, y - 68 * unit], [handX, handY], Math.max(2, Math.round(5 * unit)), '#f4b78d');
+    line(ctx, [x + s * 10 * unit, y - 68 * unit], [handX, handY], Math.max(2, Math.round(5 * unit)), person.skin);
     if (this.t < grab) drawItem(ctx, act === 'musette' ? 'bag' : 'bottle', handX, handY, 0, Math.max(0.5, unit * 1.4));
     if (act === 'musette') box(0, -60, 12, 10, '#ffe14d');
   }
@@ -565,8 +572,9 @@ export class Antics {
     // The helper leans out of the window and holds on to the bottle a bit too long.
     if (t > 0.5 && t < 3.4) {
       const hand: [number, number] = t < 1.5 ? at(-side * 52, -52) : [riderX + side * 35, 151 + Math.sin(t * 5) * 1.5];
-      disc(ctx, x - side * 34 * size, y - 60 * size, 7 * size, 7 * size, '#f4b78d');
-      line(ctx, at(-side * 33, -50), hand, Math.max(3, Math.round(5 * size)), '#f4b78d');
+      const { skin } = personOf(this.met * 11 + 5);
+      disc(ctx, x - side * 34 * size, y - 60 * size, 7 * size, 7 * size, skin);
+      line(ctx, at(-side * 33, -50), hand, Math.max(3, Math.round(5 * size)), skin);
       if (t < 1.8) drawItem(ctx, 'bottle', hand[0], hand[1]);
     }
   }

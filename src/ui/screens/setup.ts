@@ -1,5 +1,4 @@
 import type { App } from '../../app';
-import { SCENERY_LIST } from '../../game/scenery';
 import { listWorkouts, saveWorkout } from '../../storage/db';
 import { loadImportedGhost, saveImportedGhost } from '../../storage/ghosts';
 import { parseGhost, type GhostChoice } from '../../workout/ghost';
@@ -12,7 +11,7 @@ import type { Workout } from '../../workout/types';
 import { parseZwo } from '../../workout/zwo';
 import { button, el } from '../dom';
 import { climbCanvas, profileCanvas } from '../profile';
-import { sceneThumbnail } from '../sceneThumbnail';
+import { sceneGrid } from '../sceneGrid';
 import { frame } from './frame';
 
 export async function importFiles(app: App, files: Iterable<File>): Promise<void> {
@@ -195,60 +194,11 @@ export function setupScreen(app: App): HTMLElement {
     );
   };
 
-  const scenery = el('div', { class: 'scenes' });
-  const showScenes = () => {
-    const pick = (label: string, title: string, on: boolean, preview: HTMLElement, choose: () => void) => {
-      const b = button('', () => {
-        choose();
-        card.className = '';
-        showScenes();
-        showClimb();
-      });
-      b.append(preview, el('span', {}, label));
-      b.title = title;
-      b.setAttribute('aria-label', label);
-      b.classList.toggle('on', on);
-      return b;
-    };
-    const random = app.settings.randomScenery;
-    scenery.replaceChildren(
-      ...SCENERY_LIST.map((s) =>
-        pick(s.name, s.blurb, !random && app.settings.scenery === s.id, sceneThumbnail(s.id), () => app.setScenery(s.id)),
-      ),
-      pick('Random', 'A different scene each ride', random, el('div', { class: 'dice' }, '?'), () => {
-        app.settings.randomScenery = true;
-        app.persist();
-      }),
-    );
-  };
-  showScenes();
+  const scenery = sceneGrid(app, () => {
+    card.className = '';
+    showClimb();
+  });
   showClimb();
-
-  const modes = el('div', { class: 'row modes' });
-  const showModes = () => {
-    const mode = (control: 'erg' | 'hard', label: string, blurb: string) => {
-      const b = button(label, () => {
-        app.rider.control = control;
-        app.persist();
-        showModes();
-      });
-      b.title = blurb;
-      b.classList.toggle('on', app.rider.control === control);
-      return b;
-    };
-    modes.replaceChildren(
-      mode('erg', 'ERG: TRAINER SETS POWER', 'On target means your cadence is in the window'),
-      mode('hard', 'HARD: YOU HOLD THE WATTS', 'On target means within 5 % of the target power'),
-      el(
-        'span',
-        { class: 'status' },
-        app.rider.control === 'erg'
-          ? 'Workouts check that your cadence stays in the window.'
-          : 'The trainer only sets a resistance. Hold the watts within 5 %.',
-      ),
-    );
-  };
-  showModes();
 
   const music = el('div', { class: 'own-music' });
   const showMusic = () => {
@@ -292,7 +242,6 @@ export function setupScreen(app: App): HTMLElement {
     'PICK YOUR RIDE',
     'title',
     scenery,
-    modes,
     music,
     card,
     el(

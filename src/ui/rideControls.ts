@@ -16,8 +16,8 @@ export function rideControls(app: App): { root: HTMLElement; refresh: () => void
   const pause = act('PAUSE', () => ride.togglePause());
   pause.classList.add('pause');
   const skip = act('SKIP', () => ride.skip());
-  const plus = act('+5 %', () => ride.adjustFlex(1));
   const minus = act('-5 %', () => ride.adjustFlex(-1));
+  const plus = act('+5 %', () => ride.adjustFlex(1));
   const slopeValue = el('span', {});
   const slider = el('input', {
     type: 'range',
@@ -56,7 +56,7 @@ export function rideControls(app: App): { root: HTMLElement; refresh: () => void
   });
   const sound = el('div', { class: 'sound-row' }, next, mute);
   const tempo = tempoControl((by) => app.changeTempo(by));
-  const root = el('div', { class: 'ride-controls' }, reconnect, pause, skip, plus, minus, slope, sound, tempo, end, hint);
+  const root = el('div', { class: 'ride-controls' }, reconnect, pause, skip, minus, plus, slope, sound, tempo, end, hint);
 
   const refresh = () => {
     reconnect.hidden = app.trainer?.state !== 'disconnected';

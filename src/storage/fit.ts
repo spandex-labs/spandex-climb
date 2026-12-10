@@ -99,12 +99,14 @@ export function encodeFit(ride: Ride): Uint8Array<ArrayBuffer> {
   // event: timer start
   w.message(1, 21, [[253, 'uint32', start], [0, 'enum', 0], [1, 'enum', 0]]);
 
-  // Height gained, on real climbs only. FIT stores altitude as (metres + 500) * 5.
+  // Height gained, wherever the ride had a road that climbs. FIT stores altitude as (metres + 500) * 5.
   let ascent = 0;
   for (let i = 1; i < samples.length; i++) {
     ascent += Math.max(0, (samples[i].altitude ?? 0) - (samples[i - 1].altitude ?? samples[i].altitude ?? 0));
   }
   const climbed = samples[0].altitude !== undefined;
+  // A ride with height is a virtual one; sites may drop the height of a plain indoor ride.
+  const subSport = ascent >= 1 ? 58 : 6;
   const ascentField = (num: number): Field[] => (climbed ? [[num, 'uint16', ascent]] : []);
 
   for (const s of samples) {
@@ -131,13 +133,13 @@ export function encodeFit(ride: Ride): Uint8Array<ArrayBuffer> {
     [15, 'uint8', summary.avgHeartRate], [16, 'uint8', summary.maxHeartRate],
     [17, 'uint8', summary.avgCadence], [18, 'uint8', maxCadence],
     [19, 'uint16', summary.avgPower], [20, 'uint16', summary.maxPower],
-    [25, 'enum', 2], [39, 'enum', 6],
+    [25, 'enum', 2], [39, 'enum', subSport],
     ...ascentField(21),
   ]);
   // session
   w.message(4, 18, [
     [253, 'uint32', end], [2, 'uint32', start], [0, 'enum', 8], [1, 'enum', 1],
-    [5, 'enum', 2], [6, 'enum', 6],
+    [5, 'enum', 2], [6, 'enum', subSport],
     [7, 'uint32', elapsedMs], [8, 'uint32', timerMs], [9, 'uint32', distance], [11, 'uint16', calories],
     [14, 'uint16', avgSpeed], [15, 'uint16', maxSpeed],
     [16, 'uint8', summary.avgHeartRate], [17, 'uint8', summary.maxHeartRate],

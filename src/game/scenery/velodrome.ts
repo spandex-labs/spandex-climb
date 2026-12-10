@@ -10,6 +10,8 @@ import type { Prop, Scenery } from './types';
 
 /** Metres from the camera to the rider. */
 const RIDER_Z = 5;
+import { SKINS } from '../people';
+
 /** Spring crowd: mostly dark coats with some colour. */
 const CROWD = ['#2f3446', '#44414f', '#23222b', '#8b2f38', '#2b6fb3', '#e8e4da', '#e0b93a', '#3f6b4a', '#2f3446', '#c8385a'];
 const CONCRETE = [
@@ -99,10 +101,11 @@ function standSprite(seed: number): HTMLCanvasElement {
         if (h < 0.08) continue;
         const up = h > 0.75 ? 1 : 0;
         rect(ctx, x, y + 2 - up, 4, 5 + up, CROWD[Math.floor(h * 100) % CROWD.length]);
-        rect(ctx, x + 1, y - 1 - up, 2, 3, '#d9a681');
+        const skin = SKINS[Math.floor(h * 977) % SKINS.length];
+        rect(ctx, x + 1, y - 1 - up, 2, 3, skin);
         if (h > 0.88) {
-          rect(ctx, x - 1, y - 3, 1, 4, '#d9a681');
-          rect(ctx, x + 4, y - 3, 1, 4, '#d9a681');
+          rect(ctx, x - 1, y - 3, 1, 4, skin);
+          rect(ctx, x + 4, y - 3, 1, 4, skin);
         }
       }
     }
@@ -134,7 +137,7 @@ function infieldSprite(seed: number): HTMLCanvasElement {
       const h = hash(seed * 31 + x);
       if (h < 0.35) continue;
       rect(ctx, x, 7 + (h > 0.7 ? 0 : 2), 4, 12, CROWD[Math.floor(h * 100) % CROWD.length]);
-      rect(ctx, x + 1, 3 + (h > 0.7 ? 0 : 2), 2, 4, '#d9a681');
+      rect(ctx, x + 1, 3 + (h > 0.7 ? 0 : 2), 2, 4, SKINS[Math.floor(h * 977) % SKINS.length]);
     }
     rect(ctx, 0, 14, 64, 8, '#23222b');
     rect(ctx, 0, 14, 64, 1, '#c9c6cf');
@@ -190,7 +193,7 @@ export function createVelodrome(): Velodrome {
         const h = hash(row * 131 + i);
         const bob = h > 0.6 && Math.sin(time * 9 + h * 40) > 0.4 ? 1 : 0;
         rect(ctx, x, horizon - 19 + row * 6 - bob, 3, 4, CROWD[Math.floor(h * 100) % CROWD.length]);
-        rect(ctx, x + 1, horizon - 21 + row * 6 - bob, 1, 2, '#d9a681');
+        rect(ctx, x + 1, horizon - 21 + row * 6 - bob, 1, 2, SKINS[Math.floor(h * 977) % SKINS.length]);
       }
     }
     rect(ctx, 0, horizon - 4, W, 4, '#2b6fb3');

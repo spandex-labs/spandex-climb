@@ -28,7 +28,8 @@ account, no subscription of its own, and your rides stay on your computer.
 - A locker room with items to win, one for every completed ride
 - `.fit` export; Strava upload in the local and desktop versions
 - 100 original tracks and playlists, or ride to your own music with the game's effects on top
-- Extras: day and night, and badges
+- Heart-rate zones, and an optional protection that eases the power near your maximum
+- Words of encouragement on hard efforts, levels with medals, and badges
 
 ## Supported browsers and trainers
 
@@ -136,7 +137,7 @@ Menu → connect trainer (you are asked when none is; or **SETTINGS → CONNECT*
 | --- | --- |
 | Space or P | Pause / resume (Esc pauses) |
 | N | Skip interval |
-| ↑ / ↓ or + / − | Target ±5 % (flex, up to ±30 %) |
+| ↑ / ↓ or + / − | Target ±5 % (flex; going up has no limit) |
 | M | Mute |
 | . | Next music track |
 | ← / → | Slope in free ride (−10 to +15 %) |
@@ -148,8 +149,8 @@ Mock trainer only: **W / S** power, **A / D** cadence, **X** stop or start pedal
 
 On climbs, and in a free ride with a slope, the road ramps up above the landscape. A road sign on
 the right of the ride screen shows the gradient where you are, with a line for the 200 m behind and
-600 m ahead (in free ride, only behind). In a workout on a mountain scene it is the mountain's road,
-which does not change the resistance. Point at a climb's profile to read the gradient anywhere on it.
+600 m ahead (in free ride, only behind). In a workout on a mountain scene it is the mountain's road: your speed
+follows it, while the resistance stays with the workout. Point at a climb's profile to read the gradient anywhere on it.
 
 The rider stands out of the saddle from 108 % of FTP and sits again at 100 %. Finish a workout,
 climb or test and the arms go up before the results (any key or click skips). There may also be
@@ -160,22 +161,30 @@ on the road on the climbs and Grand Boulevard.
 
 ### Ride modes
 
-Chosen on the ride screen; the last choice is remembered per rider.
+Every ride starts with a last screen for the scene and **ERG on or off**; the choice is remembered
+per rider. Climbs, free rides and FTP tests set this themselves.
 
-- **ERG (trainer sets power).** The trainer forces the target, so power is not judged. You are on
+- **ERG on (trainer sets power).** The trainer forces the target, so power is not judged. You are on
   target by keeping cadence in a window: the workout's own cadence ±5 rpm if it has one, otherwise your
   rolling median ±8 rpm (after the first minute; before that the window from settings, 85–95).
   Target changes ease in over 3–10 s (settings).
-- **Hard (you hold the watts).** The trainer gets a slope, worked out from your weight and wheel
+- **ERG off (you hold the watts).** The trainer gets a slope, worked out from your weight and wheel
   speed once per target, and you are on target when your 3 s power is within ±5 %. If it feels too light or
-  too heavy, move **Hard mode calibration** in settings (above 100 % is heavier). This has only been
+  too heavy, move **ERG off: resistance** in settings (above 100 % is heavier). This has only been
   tried on the mock trainer, so expect to calibrate it on a real one.
+
+### Heart rate
+
+Under **SETTINGS → HEART RATE** you can give your age or maximum heart rate and adjust the five zones.
+**Protection** is off until you switch it on. The limit is your maximum plus a number of your
+choosing (it may be negative). From 5 beats below it the power is eased a little at a time; at the
+limit it is cut further and an alarm shows. It returns slowly once your heart rate settles. FTP tests
+only warn. It needs a strap, it is not a medical device, and it cannot promise to keep you safe.
 
 ### Extras
 
 Switch these on or off under **SETTINGS → EXTRAS**. Levels are on to begin with, the others off.
 
-- **Day and night** over the length of the ride, with city lights after dark.
 - **Badges**, shown under **HISTORY**.
 - **Levels.** Every ride of five minutes or more earns glitter: one for each minute (at most 180), one
   for every two Load Points (at most 75), and 25 extra on your first three riding days of a week.
@@ -507,7 +516,7 @@ this browser (otherwise Strava offers that one), then press **CONNECT STRAVA**. 
 ## Known limitations
 
 - ANT+ is not possible in a browser. Use Bluetooth.
-- Hard mode calibration has only been tried on the mock trainer.
+- Riding with ERG off, and the heart-rate protection, have only been tried on the mock trainer.
 - Your data lives in one browser at one address. The web version, the local version and the desktop
   app each have their own; move it with **SETTINGS → DATA → EXPORT ALL DATA** and **IMPORT DATA**.
 - The installers are not signed, and the Windows one has not been tested on Windows.
@@ -529,7 +538,7 @@ src/
   ble/             trainer interface, mock, FTMS/CPS, heart rate, packet parsers
   workout/         types, .zwo, engine, metrics, FTP tests, climbs, library, plans, scoring,
                    ghosts, fitness, generator, calendar
-  game/            fixed-step loop, physics, pixel font, road, rider, routines, crowd, nightfall,
+  game/            fixed-step loop, physics, pixel font, road, rider, routines, crowd,
                    ride picture, scenery/
   audio/           synthesizer, the tracks and the mixer
   ui/              HUD, charts, menu screens

@@ -63,10 +63,21 @@ export interface Rider {
   glitter: number | null;
   /** What has been won in the locker room, and what is worn. */
   wardrobe: Wardrobe;
+  /** Years; 0 when not given. */
+  age: number;
+  /** Measured maximum heart rate; 0 to estimate it from age. */
+  maxHr: number;
+  /** The rider's own tops of heart-rate zones 1 to 4; null to work them out. */
+  hrZones: number[] | null;
+  /** Take power away as the heart nears the limit. Off unless asked for. */
+  hrGuard: boolean;
+  /** The limit is the maximum heart rate plus this. */
+  hrMargin: number;
+  /** The level whose medal has been presented; null until first counted. */
+  medalSeen: number | null;
 }
 
 export interface Arcade {
-  dayNight: boolean;
   badges: boolean;
   levels: boolean;
 }
@@ -142,6 +153,15 @@ export function makeRider(id: string, name: string, from: Partial<Rider> = {}): 
     badges: { ...from.badges },
     glitter: typeof from.glitter === 'number' && from.glitter >= 0 ? from.glitter : null,
     wardrobe: parseWardrobe(from.wardrobe),
+    age: clamp(from.age, 0, 110, 0),
+    maxHr: clamp(from.maxHr, 0, 240, 0),
+    hrZones:
+      Array.isArray(from.hrZones) && from.hrZones.length === 4 && from.hrZones.every((z, i, all) => Number.isFinite(z) && z > (all[i - 1] ?? 0) && z <= 240)
+        ? from.hrZones
+        : null,
+    hrGuard: from.hrGuard === true,
+    hrMargin: clamp(from.hrMargin, -40, 15, 0),
+    medalSeen: typeof from.medalSeen === 'number' && from.medalSeen >= 1 ? from.medalSeen : null,
   };
 }
 
@@ -181,7 +201,6 @@ export function parseSettings(raw: unknown): Settings {
       Object.entries(data.dislikes ?? {}).filter(([, n]) => Number.isInteger(n) && (n as number) > 0),
     ) as Record<string, number>,
     arcade: {
-      dayNight: data.arcade?.dayNight ?? false,
       badges: data.arcade?.badges ?? false,
       levels: data.arcade?.levels ?? true,
     },

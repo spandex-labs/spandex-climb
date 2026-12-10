@@ -1,4 +1,5 @@
 /** The rider off the bike, facing us and dancing to techno: moves picked at random, feet on the floor. */
+import { drawText } from './font';
 import { armWarmer, legWarmer, limb, printJersey, SKIN, trimShorts } from './outfit';
 import type { Ctx, Pt } from './pixel';
 import { disc, line, poly, rect } from './pixel';
@@ -194,8 +195,17 @@ export class Dancer {
   }
 }
 
+/** A medal on its ribbon: `from` is what the ribbon hangs on, `spread` how wide it starts. */
+export function drawMedal(ctx: Ctx, x: number, y: number, level: number, from: Pt, spread: number): void {
+  for (const [side, color] of [[-1, '#ff3fa4'], [1, '#14d9c4']] as const) line(ctx, [from[0] + side * spread, from[1]], [x + side * 2, y - 4], 3, color);
+  disc(ctx, x, y, 8, 8, '#1b0f33');
+  disc(ctx, x, y, 7, 7, '#c98f1e');
+  disc(ctx, x, y, 6, 6, '#ffe14d');
+  drawText(ctx, String(level), x + 1, y - 3, { align: 'center', color: '#3a2200', shadow: '#ffe14d' });
+}
+
 /** (x, y) is the floor between the feet. */
-export function drawDancer(ctx: Ctx, x: number, y: number, look: Look, dancer: Dancer): void {
+export function drawDancer(ctx: Ctx, x: number, y: number, look: Look, dancer: Dancer, medal: number | null = null): void {
   const { body: b, reach = [0, 0] } = dancer.stance();
   const { jersey, shorts, socks, warmers, arms, shoes, gloves, head, glasses } = look;
   const at = ([dx, h]: Pt): Pt => [x + dx, y - h];
@@ -292,6 +302,7 @@ export function drawDancer(ctx: Ctx, x: number, y: number, look: Look, dancer: D
   rect(ctx, hx + 3, hy + 3, 1, 1, '#8a2a48');
   drawHeadgear(ctx, head, hx, hy, 'front');
   drawGlasses(ctx, glasses, hx, hy);
+  if (medal !== null) drawMedal(ctx, chest[0], chest[1] + 9, medal, [hx, hy + 9], 8);
 }
 
 function drawGlasses(ctx: Ctx, glasses: Look['glasses'], hx: number, hy: number): void {

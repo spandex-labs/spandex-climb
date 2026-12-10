@@ -43,10 +43,10 @@ export function titleScreen(app: App): HTMLElement {
     button('TRAINING PLANS', () => app.go('plans')),
     button('WORKOUT BUILDER', () => app.go('builder')),
     button('FTP TEST', () => app.go('tests')),
-    button('LOCKER ROOM', () => {
+    button(app.medalWaiting ? 'LOCKER ROOM ★' : 'LOCKER ROOM', () => {
       app.lockerTab = 'wear';
       app.go('locker');
-    }),
+    }, app.medalWaiting ? 'waiting' : ''),
     button('HISTORY', () => app.go('history')),
     button('FITNESS', () => {
       app.fitnessFrom = 'title';

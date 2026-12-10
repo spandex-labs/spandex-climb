@@ -1,7 +1,6 @@
 /** Pseudo-3D road renderer: sky, ground scan-lines, roadside sprites, rider. */
 import { Antics, type Project } from './antics';
 import { DEFAULT_LOOK, type Look } from './wardrobe';
-import { drawNightfall } from './nightfall';
 import { Runners } from './crowd';
 import { drawOthers, type Other } from './others';
 import { nextStanding } from './posture';
@@ -42,8 +41,6 @@ export interface SceneInput {
   antics?: boolean;
   /** Menu backdrop: routines come round more often. */
   showcase?: boolean;
-  /** 0 = start of the ride, 1 = end; null or absent keeps it daytime. */
-  daylight?: number | null;
   /** The ghost, and the sprinters at the velodrome. */
   others?: Other[];
   /** The Roubaix finish, when it is in sight. */
@@ -64,7 +61,6 @@ export class SceneRenderer {
   readonly weather = new Weather();
   /** The rider is drawn here first when there is mud to throw over them. */
   private muddy: HTMLCanvasElement | null = null;
-  private daylight: number | null = null;
   private others: Other[] = [];
   /** Rider's offset from the middle of the screen: the line through corners. */
   private offset = 0;
@@ -153,7 +149,6 @@ export class SceneRenderer {
       this.scenery.wet = this.weather.wet;
       if (this.velodrome) this.velodrome.wet = this.weather.wet;
     }
-    this.daylight = input.daylight ?? null;
     this.others = input.others ?? [];
     this.time += dt;
     // A sticky bottle hurries the scenery along; the ride's own speed and distance are untouched.
@@ -302,7 +297,6 @@ export class SceneRenderer {
     }
     if (gate !== null) stadium();
 
-    if (this.daylight !== null) drawNightfall(ctx, this.daylight, level, this.bgShift);
 
     const riderX = this.riderX;
     // Roadside people and the team car sit on the road, so they follow its bends.

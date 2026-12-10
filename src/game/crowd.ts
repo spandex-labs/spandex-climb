@@ -1,5 +1,6 @@
 /** Fans who run beside the rider where the crowd is thick: a devil and the odd streaker among them. */
 import type { Project } from './antics';
+import { drawHair, personOf } from './people';
 import type { Ctx, Pt } from './pixel';
 import { disc, hash, line, poly, rect } from './pixel';
 
@@ -56,7 +57,7 @@ export class Runners {
       z: 10 + this.random() * 3,
       falling: 1.1 + this.random() * 1.2,
       wide: this.random() * 0.6,
-      seed: this.spawned * 7 + 3,
+      seed: this.spawned * 7 + 3 + Math.floor(this.random() * 997),
     });
     this.spawned++;
   }
@@ -72,9 +73,15 @@ export class Runners {
   }
 }
 
-export function drawRunner(ctx: Ctx, r: Pick<Runner, 'kind' | 'side' | 'seed'>, x: number, y: number, unit: number, time: number): void {
+export function drawRunner(ctx: Ctx, r: Pick<Runner, 'kind' | 'side' | 'seed'>, x: number, y: number, size: number, time: number): void {
+  const devil = r.kind === 'devil';
+  const bare = r.kind === 'streaker';
+  const person = personOf(r.seed);
+  // Children are small; the devil and the streaker are grown-ups on their own two feet.
+  const unit = size * (r.kind === 'fan' && person.age === 'child' ? 0.74 : 1);
+  const rolling = r.kind === 'fan' && person.wheelchair;
+  const bob = rolling ? -6 : Math.abs(Math.cos(time * 11 + r.seed)) * 4;
   const step = Math.sin(time * 11 + r.seed);
-  const bob = Math.abs(Math.cos(time * 11 + r.seed)) * 4;
   const at = (dx: number, h: number): Pt => [x + dx * unit, y - h * unit];
   const limb = (a: Pt, b: Pt, w: number, color: string) => {
     line(ctx, a, b, Math.max(1, Math.round((w + 2) * unit)), '#1b0f33');
@@ -83,16 +90,33 @@ export function drawRunner(ctx: Ctx, r: Pick<Runner, 'kind' | 'side' | 'seed'>, 
   const box = (dx: number, h: number, w: number, tall: number, color: string) =>
     rect(ctx, x + (dx - w / 2) * unit, y - h * unit, w * unit + 0.5, tall * unit + 0.5, color);
 
-  const devil = r.kind === 'devil';
-  const bare = r.kind === 'streaker';
-  const skin = ['#f4b78d', '#c98a68', '#8a5a40'][r.seed % 3];
-  const top = devil ? '#d8232a' : bare ? skin : ['#ff4fa3', '#14d9c4', '#ffe14d', '#9a6bff'][r.seed % 4];
-  const legs = devil ? '#b0181f' : bare ? skin : '#2a2f52';
+  const skin = person.skin;
+  const top = devil ? '#d8232a' : bare ? skin : person.shirt;
+  const legs = devil ? '#b0181f' : bare ? skin : person.legs;
   const sleeve = devil ? '#d8232a' : skin;
 
   disc(ctx, x, y, 14 * unit, 3 * unit, 'rgba(20,8,40,0.3)');
   // Running legs: one knee up while the other drives.
-  for (const side of [-1, 1]) {
+  if (rolling) {
+    // Facing the road: knees up, feet on the rest, and a wheel at each side seen almost edge-on.
+    box(0, 44, 28, 6, '#2f3646');
+    for (const side of [-1, 1]) {
+      limb(at(side * 4, 40), at(side * 7, 30), 8, legs);
+      limb(at(side * 7, 30), at(side * 6, 9), 5, legs);
+      box(side * 6, 11, 9, 5, '#ff6a3d');
+    }
+    box(0, 7, 24, 3, '#cfd8e8');
+    for (const side of [-1, 1]) {
+      const wx = x + side * 18 * unit;
+      const wy = y - 22 * unit;
+      disc(ctx, wx, wy, 6 * unit, 22 * unit, '#17131f');
+      disc(ctx, wx, wy, 3.5 * unit, 19 * unit, '#9aa7bd');
+      disc(ctx, wx, wy, 2 * unit, 17 * unit, '#4a5266');
+      // A spoke going round shows that the wheel is turning.
+      const spoke = ((time * 2 + side) % 1) * 2 - 1;
+      rect(ctx, wx - 2 * unit, wy + spoke * 16 * unit, 4 * unit + 0.5, 2 * unit + 0.5, '#cfe0ff');
+    }
+  } else for (const side of [-1, 1]) {
     const lift = Math.max(0, step * side);
     const knee = at(side * 6, 22 + lift * 14);
     const foot = at(side * (7 + lift * 3), 3 + lift * 20);
@@ -131,6 +155,6 @@ export function drawRunner(ctx: Ctx, r: Pick<Runner, 'kind' | 'side' | 'seed'>, 
   if (devil) {
     for (const side of [-1, 1]) poly(ctx, [at(side * 3, 87 + bob), at(side * 12, 98 + bob), at(side * 8, 84 + bob)], '#f4e8c8');
   } else {
-    box(0, 90 + bob, 16, 7, ['#5b4033', '#e8d070', '#17131f'][r.seed % 3]);
+    drawHair(ctx, person, x, y - (80 + bob) * unit, 8 * unit);
   }
 }

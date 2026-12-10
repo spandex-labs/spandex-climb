@@ -54,6 +54,27 @@ the plan or stands in the way.
 | More than three hard rides in a week | Easy riding makes up most of successful endurance athletes' training [13]. | Mixed |
 | More than 15 % above the weeks before, or five weeks with no lighter one | See above; the numbers are ours. | Convention |
 
+## Words of encouragement
+
+| What the app does | Why | Strength |
+| --- | --- | --- |
+| Short lines during hard efforts, a few at a time | Partner encouragement improved power in short tests [30]; motivating self-talk lowered how hard exercise felt and lengthened it [31] | Mixed: small studies |
+| Says "you" | Riders were faster talking to themselves as "you" than as "I" [32] | Mixed: one study |
+| Invites rather than orders, praises the effort afterwards | Feedback that supports the athlete's own choice goes with better motivation [33]; that this holds for a line on a screen is our inference | Convention |
+
+## Heart-rate protection
+
+No heart rate is proven to be the safe ceiling for everybody, and no trial has tested a rule like
+ours. Controlling the load of an exercise bike from heart rate is established in cardiac
+rehabilitation [34], under supervision, which this is not.
+
+- The maximum is the rider's own figure, else 208 − 0.7 × age [35]. Individuals often differ from it
+  by 10 beats or more.
+- The default limit is that maximum; riders may set it lower (or up to 15 higher).
+- Easing starts 5 beats early and works in small steps, because heart rate lags the effort.
+- The numbers (5 beats, the size of the steps, never below 40 % of target) are ours.
+- Chest pain, dizziness or unusual breathlessness mean stop, whatever the number says [20].
+
 ## What each kind of workout is for
 
 Percentages are of FTP.
@@ -136,3 +157,9 @@ Percentages are of FTP.
 27. Almquist et al. 2022. [No differences between 12 weeks of block and traditional training](https://pmc.ncbi.nlm.nih.gov/articles/PMC8921659), which also sums up the 2019 [meta-analysis of block periodization](https://pmc.ncbi.nlm.nih.gov/articles/PMC6802561)
 28. [Muscle glycogen and how it is refilled: a review](https://pmc.ncbi.nlm.nih.gov/articles/PMC6019055)
 29. Lehmann et al. 1997. [Training and overtraining: an overview](https://pubmed.ncbi.nlm.nih.gov/9190120/)
+30. [Verbal encouragement in endurance and sprint cycling tests](https://pmc.ncbi.nlm.nih.gov/articles/PMC6078239)
+31. 2014. [Talking yourself out of exhaustion](https://pubmed.ncbi.nlm.nih.gov/24121242/)
+32. 2019. [To me, to you: how you say things matters for endurance performance](https://pubmed.ncbi.nlm.nih.gov/31135272/)
+33. Mouratidis et al. 2010. [Autonomy-supporting and controlling corrective feedback](https://pubmed.ncbi.nlm.nih.gov/20980707/)
+34. 2019. [Robust control of heart rate for cycle ergometer exercise](https://pubmed.ncbi.nlm.nih.gov/31471785/)
+35. Tanaka et al. 2001. [Age-predicted maximal heart rate revisited](https://webs.um.es/jlyuste/documts/tanaka.pdf)

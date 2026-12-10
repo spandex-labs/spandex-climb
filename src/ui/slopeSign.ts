@@ -53,12 +53,13 @@ function sign(ctx: Ctx, cx: number, top: number, grade: number): void {
   poly(ctx, [[cx, top + 8], [cx + 19, foot - 3], [cx - 19, foot - 3]], '#ffffff');
 
   const percent = Math.round(grade);
-  const rise = percent ? Math.min(12, 3 + Math.abs(percent)) : 0;
-  const base = top + 30;
+  // Small enough to stay inside the white of the triangle, whatever the slope.
+  const rise = percent ? Math.min(8, 2 + Math.round(Math.abs(percent) / 2)) : 0;
+  const base = top + 31;
   const wedge: Pt[] =
-    percent > 0 ? [[cx - 11, base], [cx + 11, base], [cx + 11, base - rise]]
-    : percent < 0 ? [[cx - 11, base - rise], [cx + 11, base], [cx - 11, base]]
-    : [[cx - 11, base - 2], [cx + 11, base - 2], [cx + 11, base], [cx - 11, base]];
+    percent > 0 ? [[cx - 8, base], [cx + 8, base], [cx + 8, base - rise]]
+    : percent < 0 ? [[cx - 8, base - rise], [cx + 8, base], [cx - 8, base]]
+    : [[cx - 8, base - 2], [cx + 8, base - 2], [cx + 8, base], [cx - 8, base]];
   poly(ctx, wedge, '#140a2e');
   drawText(ctx, `${Math.abs(percent)}%`, cx + 1, top + 33, { align: 'center', color: '#140a2e', shadow: '#ffffff' });
 }
