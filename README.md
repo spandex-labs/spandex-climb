@@ -388,6 +388,10 @@ The first build downloads Electron and packaging tools (a few hundred MB). To bu
 Windows and Mac machines instead, run [**Actions →
 Desktop installers**](https://github.com/spandex-labs/spandex-climb/actions/workflows/desktop.yml) (in your own fork, if you are not a maintainer); the installers are attached to the run.
 
+**Releasing:** raise the version in `package.json` and push. Then publish a release on GitHub with a
+new tag of the same number (`v0.1.3`). GitHub builds both installers and attaches them to that
+release, which takes a while; it is empty until then.
+
 Icons come from `build/icon.png`; after changing it run `npm run icons` (on a Mac, which also
 makes the `.icns`).
 

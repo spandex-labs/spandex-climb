@@ -1,5 +1,6 @@
-# Builds the Mac and Windows installers, each on its own system.
-# Start it by hand under Actions, or push a tag such as v0.1.3.
+# Builds the Mac and Windows installers, each on its own system, and puts them on the release.
+# Publishing a release with a new tag such as v0.1.3 starts it. A run started by hand under
+# Actions only builds: the installers are then downloads on the run itself.
 name: Desktop installers
 
 on:
@@ -25,6 +26,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Check that the tag matches the version in package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm test
       - run: npm run ${{ matrix.script }}
@@ -33,3 +38,26 @@ jobs:
           name: spandex-climb-${{ matrix.os }}
           path: ${{ matrix.files }}
           if-no-files-found: error
+
+  # Only this step may write to the repository, and it runs none of the project's code.
+  attach:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Attach the installers to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # A tag pushed without a release gets a draft, to be looked over and published by hand.
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --draft --prerelease --title "Spandex Climb ${TAG#v} (early test version)" --notes "Notes to follow."
+          gh release upload "$TAG" installers/*.dmg installers/*.exe --clobber
