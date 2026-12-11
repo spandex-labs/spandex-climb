@@ -23,6 +23,7 @@ export interface Person {
   legs: string;
   skirt: boolean;
   beard: boolean;
+  /** Never at random: the scenery places them, so that there are neither none nor too many. */
   wheelchair: boolean;
 }
 
@@ -41,7 +42,7 @@ export function personOf(seed: number): Person {
     legs: pick(LEGS, 6),
     skirt: (style === 'long' || style === 'bun' || style === 'scarf') && roll(7) < 0.5,
     beard: age !== 'child' && (style === 'short' || style === 'bald') && roll(8) < 0.35,
-    wheelchair: roll(9) < 0.13,
+    wheelchair: false,
   };
 }
 
@@ -67,24 +68,33 @@ export function drawChairWheel(ctx: Ctx, x: number, y: number, r: number, turn: 
   disc(ctx, x, y, Math.max(1, r * 0.2), Math.max(1, r * 0.2), '#cfd8e8');
 }
 
+/** In a wheelchair, side on: upright above the wheel, knees forward, feet on the rest. */
+function drawSeated(ctx: Ctx, p: Person, x: number, floor: number): void {
+  const head = floor - 24;
+  // The back of the chair, then the rider of it, clear of the wheel.
+  rect(ctx, x - 2, floor - 17, 2, 11, '#cfd8e8');
+  disc(ctx, x + 3, head + 2, 3, 3, p.skin);
+  drawHair(ctx, p, x + 3, head + 2, 3);
+  rect(ctx, x, head + 6, 7, 8, p.shirt);
+  drawChairWheel(ctx, x + 2, floor - 6, 6, 0);
+  rect(ctx, x + 1, floor - 11, 11, 3, p.legs);
+  rect(ctx, x + 10, floor - 9, 2, 7, p.legs);
+  rect(ctx, x + 9, floor - 2, 5, 2, '#ff6a3d');
+  // An arm down to the push rim.
+  rect(ctx, x + 2, head + 8, 2, 7, p.skin);
+  disc(ctx, x + 12, floor - 1, 1, 1, '#17131f');
+}
+
 /** A spectator standing, or sitting in a wheelchair, with feet or wheels on `floor`. */
 export function drawSpectator(ctx: Ctx, p: Person, x: number, floor: number): void {
+  if (p.wheelchair) return drawSeated(ctx, p, x, floor);
   const small = p.age === 'child';
-  const height = small ? 18 : 26;
-  const head = floor - height;
-  const sit = p.wheelchair ? 4 : 0;
-  disc(ctx, x + 3, head + sit + 2, 3, 3, p.skin);
-  drawHair(ctx, p, x + 3, head + sit + 2, 3);
+  const head = floor - (small ? 18 : 26);
+  disc(ctx, x + 3, head + 2, 3, 3, p.skin);
+  drawHair(ctx, p, x + 3, head + 2, 3);
   const body = small ? 7 : 11;
-  rect(ctx, x, head + sit + 6, 7, body, p.shirt);
-  const hips = head + sit + 6 + body;
-  if (p.wheelchair) {
-    rect(ctx, x - 1, hips - 7, 1, 8, '#2f3646');
-    rect(ctx, x, hips, 9, 3, p.legs);
-    rect(ctx, x + 7, hips + 3, 2, Math.max(0, floor - hips - 3), p.legs);
-    drawChairWheel(ctx, x + 2, floor - 4, 5, 0);
-    return;
-  }
+  rect(ctx, x, head + 6, 7, body, p.shirt);
+  const hips = head + 6 + body;
   if (p.skirt) rect(ctx, x - 1, hips, 9, 4, p.legs);
   for (const leg of [x + 1, x + 4]) rect(ctx, leg, hips + (p.skirt ? 4 : 0), 2, Math.max(0, floor - hips - (p.skirt ? 4 : 0)), p.skirt ? p.skin : p.legs);
   // Some of the older ones brought a stick.

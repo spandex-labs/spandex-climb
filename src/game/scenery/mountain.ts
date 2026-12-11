@@ -131,7 +131,7 @@ export function createMountain(id: ClimbId): Scenery {
   const homes = [art.house(face, roof, shutter, chalet), art.house(id === 'moonstone' ? '#d89868' : '#cfc4ae', roof, shutter, chalet)];
   const spire = art.church(id === 'shepherd' ? '#a8a29a' : '#e4d6ba', roof);
   const campers = [art.camper('#ff3fa4'), art.camper('#3fa9ff'), art.camper('#3ddc97')];
-  const crowd = [art.fans(undefined, 1), art.fans(undefined, 7), art.fans(undefined, 13)];
+  const crowd = [art.fans(undefined, 1, true), art.fans(undefined, 7), art.fans(undefined, 13)];
   const sheep = art.sheep();
   const cow = art.cow();
   const llama = art.llama();

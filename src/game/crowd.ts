@@ -79,8 +79,7 @@ export function drawRunner(ctx: Ctx, r: Pick<Runner, 'kind' | 'side' | 'seed'>, 
   const person = personOf(r.seed);
   // Children are small; the devil and the streaker are grown-ups on their own two feet.
   const unit = size * (r.kind === 'fan' && person.age === 'child' ? 0.74 : 1);
-  const rolling = r.kind === 'fan' && person.wheelchair;
-  const bob = rolling ? -6 : Math.abs(Math.cos(time * 11 + r.seed)) * 4;
+  const bob = Math.abs(Math.cos(time * 11 + r.seed)) * 4;
   const step = Math.sin(time * 11 + r.seed);
   const at = (dx: number, h: number): Pt => [x + dx * unit, y - h * unit];
   const limb = (a: Pt, b: Pt, w: number, color: string) => {
@@ -97,26 +96,7 @@ export function drawRunner(ctx: Ctx, r: Pick<Runner, 'kind' | 'side' | 'seed'>, 
 
   disc(ctx, x, y, 14 * unit, 3 * unit, 'rgba(20,8,40,0.3)');
   // Running legs: one knee up while the other drives.
-  if (rolling) {
-    // Facing the road: knees up, feet on the rest, and a wheel at each side seen almost edge-on.
-    box(0, 44, 28, 6, '#2f3646');
-    for (const side of [-1, 1]) {
-      limb(at(side * 4, 40), at(side * 7, 30), 8, legs);
-      limb(at(side * 7, 30), at(side * 6, 9), 5, legs);
-      box(side * 6, 11, 9, 5, '#ff6a3d');
-    }
-    box(0, 7, 24, 3, '#cfd8e8');
-    for (const side of [-1, 1]) {
-      const wx = x + side * 18 * unit;
-      const wy = y - 22 * unit;
-      disc(ctx, wx, wy, 6 * unit, 22 * unit, '#17131f');
-      disc(ctx, wx, wy, 3.5 * unit, 19 * unit, '#9aa7bd');
-      disc(ctx, wx, wy, 2 * unit, 17 * unit, '#4a5266');
-      // A spoke going round shows that the wheel is turning.
-      const spoke = ((time * 2 + side) % 1) * 2 - 1;
-      rect(ctx, wx - 2 * unit, wy + spoke * 16 * unit, 4 * unit + 0.5, 2 * unit + 0.5, '#cfe0ff');
-    }
-  } else for (const side of [-1, 1]) {
+  for (const side of [-1, 1]) {
     const lift = Math.max(0, step * side);
     const knee = at(side * 6, 22 + lift * 14);
     const foot = at(side * (7 + lift * 3), 3 + lift * 20);

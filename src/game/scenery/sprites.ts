@@ -137,11 +137,13 @@ export function camper(stripe: string): HTMLCanvasElement {
 
 
 /** Small knots of fans; their arms are animated. */
-export function fans(shirts?: string[], seed = 0): HTMLCanvasElement {
+export function fans(shirts?: string[], seed = 0, wheelchair = false): HTMLCanvasElement {
   return makeSprite(48, 36, (ctx) => {
-    for (let i = 0; i < 4; i++) {
+    // The second place is drawn last, so that a wheelchair is not hidden by the neighbour.
+    for (const i of [0, 2, 3, 1]) {
       const x = 3 + i * 11 + Math.floor(hash(seed + i) * 3);
       const person = personOf(seed * 5 + i);
+      person.wheelchair = wheelchair && i === 1;
       // A themed crowd keeps its colours.
       if (shirts) person.shirt = shirts[Math.floor(hash(seed + i + 80) * shirts.length)];
       drawSpectator(ctx, person, x, 35 - Math.floor(hash(seed + i + 40) * 3));

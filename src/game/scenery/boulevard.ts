@@ -95,7 +95,7 @@ export function createBoulevard(): Scenery {
   const blocks = [townhouse('#e8d0ac'), townhouse('#dcc2a0'), townhouse('#f0dcbc')];
   const light = lamp();
   const fence = barrier();
-  const crowd = [art.fans(undefined, 2), art.fans(undefined, 11), art.fans(undefined, 23)];
+  const crowd = [art.fans(undefined, 2, true), art.fans(undefined, 11), art.fans(undefined, 23)];
   const cloud = cloudSprite('#ffd8c0', '#e0909c');
   const finish = art.arch('FINISH', 'SPRINT', '#c83a8a');
 

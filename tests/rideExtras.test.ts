@@ -135,12 +135,11 @@ describe('cheers', () => {
 });
 
 describe('people at the roadside', () => {
-  it('are of every age and shade, some in wheelchairs, and stay the same person', () => {
+  it('are of every age and shade, and stay the same person', () => {
     const crowd = Array.from({ length: 300 }, (_, i) => personOf(i));
     expect(new Set(crowd.map((p) => p.age)).size).toBe(3);
     expect(new Set(crowd.map((p) => p.skin)).size).toBe(7);
     expect(new Set(crowd.map((p) => p.style)).size).toBe(6);
-    expect(crowd.filter((p) => p.wheelchair).length).toBeGreaterThan(10);
     expect(personOf(5)).toEqual(personOf(5));
   });
 });
